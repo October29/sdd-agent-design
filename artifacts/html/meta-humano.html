@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meta Humano - Avatar 3D Conversacional</title>
+  <style>
+    :root {
+      --bg-deep: #0a0a0f;
+      --bg-surface: #141419;
+      --bg-elevated: #1e1e26;
+      --accent-primary: #6366f1;
+      --accent-glow: #818cf8;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --bubble-bg: #e2e8f0;
+      --bubble-text: #1e293b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Geist', 'Inter', system-ui, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .container {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem;
+      gap: 1rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 1rem;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-glow));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .model-select {
+      padding: 0.5rem 1rem;
+      background: var(--bg-elevated);
+      border: 1px solid #2e2e3a;
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .main-area {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 1rem;
+      min-height: 0;
+    }
+
+    .avatar-stage {
+      position: relative;
+      background: var(--bg-surface);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .speech-bubble {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bubble-bg);
+      color: var(--bubble-text);
+      padding: 1rem 1.5rem;
+      border-radius: 16px;
+      max-width: 320px;
+      text-align: center;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .speech-bubble.visible { opacity: 1; }
+
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 10px solid transparent;
+      border-top-color: var(--bubble-bg);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .panel h3 {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    #prompt-input {
+      width: 100%;
+      padding: 0.875rem;
+      border: 1px solid #2e2e3a;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+
+    #prompt-input:focus { border-color: var(--accent-primary); }
+    #prompt-input::placeholder { color: var(--text-secondary); }
+
+    .btn {
+      padding: 0.75rem 1.25rem;
+      background: var(--accent-primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn:hover { background: var(--accent-glow); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: var(--bg-elevated); }
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .avatar-config {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .avatar-config input {
+      padding: 0.625rem;
+      border: 1px solid #2e2e3a;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .avatar-config input:focus { border-color: var(--accent-primary); }
+
+    .color-picker-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .color-picker-row label { font-size: 0.85rem; color: var(--text-secondary); }
+    .color-picker-row input[type="color"] {
+      width: 40px;
+      height: 30px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .status {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      min-height: 1.5rem;
+    }
+
+    .status.thinking { color: var(--accent-glow); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Meta Humano</h1>
+      <select class="model-select" id="model-select">
+        <option value="">Cargando modelos...</option>
+      </select>
+    </header>
+
+    <div class="main-area">
+      <div class="avatar-stage">
+        <canvas id="three-canvas"></canvas>
+        <div class="speech-bubble" id="speech-bubble"></div>
+      </div>
+
+      <div class="sidebar">
+        <div class="panel">
+          <h3>Rediseñar Avatar</h3>
+          <div class="avatar-config">
+            <input type="text" id="avatar-desc" placeholder="Ej: robot clásico, alien verde, guerrero ninja...">
+            <div class="color-picker-row">
+              <label>Color:</label>
+              <input type="color" id="avatar-color" value="#6366f1">
+            </div>
+            <button class="btn secondary" id="redesign-btn">Aplicar Diseño</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Mensaje</h3>
+          <textarea id="prompt-input" placeholder="Escribe tu mensaje..." rows="3"></textarea>
+          <div class="btn-row">
+            <button class="btn" id="send-btn" disabled>Enviar</button>
+          </div>
+        </div>
+
+        <div class="status" id="status">Conectando a Ollama...</div>
+<button class="btn secondary" id="retry-ollama-btn">Reintentar Conexión</button>
+        </div>
+        </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    const OLLAMA_HOST = 'http://localhost:11434';
+    const DEFAULT_MODEL = 'llama3:latest';
+
+    const elements = {
+      input: document.getElementById('prompt-input'),
+      sendBtn: document.getElementById('send-btn'),
+      status: document.getElementById('status'),
+      bubble: document.getElementById('speech-bubble'),
+      modelSelect: document.getElementById('model-select'),
+      avatarDesc: document.getElementById('avatar-desc'),
+      avatarColor: document.getElementById('avatar-color'),
+      redesignBtn: document.getElementById('redesign-btn'),
+      canvas: document.getElementById('three-canvas')
+    };
+
+    let currentModel = DEFAULT_MODEL;
+    let scene, camera, renderer, avatar, avatarGroup;
+    let isSpeaking = false;
+    let targetShape = 'capsule';
+    let avatarDescription = 'persona amigable';
+
+    // Three.js Setup
+    function initThree() {
+      const container = elements.canvas.parentElement;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x141419);
+
+      camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
+      camera.position.set(0, 0.5, 4);
+      camera.lookAt(0, 0.3, 0);
+
+      renderer = new THREE.WebGLRenderer({ canvas: elements.canvas, antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambient);
+
+      const front = new THREE.DirectionalLight(0xffffff, 0.8);
+      front.position.set(0, 2, 3);
+      scene.add(front);
+
+      const back = new THREE.DirectionalLight(0x818cf8, 0.4);
+      back.position.set(0, 1, -2);
+      scene.add(back);
+
+      // Avatar group
+      avatarGroup = new THREE.Group();
+      scene.add(avatarGroup);
+
+      createAvatar();
+      animate();
+
+      window.addEventListener('resize', onResize);
+    }
+
+    function createAvatar() {
+      clearAvatar();
+
+      const color = elements.avatarColor.value;
+      const material = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(color),
+        roughness: 0.4,
+        metalness: 0.2
+      });
+
+      // Base shape based on target
+      let geometry;
+      
+      if (targetShape === 'sphere') {
+        geometry = new THREE.SphereGeometry(0.6, 32, 32);
+      } else if (targetShape === 'robot') {
+        const body = new THREE.BoxGeometry(0.8, 1.2, 0.5);
+        avatar = new THREE.Mesh(body, material);
+        avatar.position.y = 0;
+        
+        const head = new THREE.BoxGeometry(0.5, 0.4, 0.4);
+        const headMesh = new THREE.Mesh(head, material);
+        headMesh.position.y = 0.9;
+        
+        const eyeGeo = new THREE.SphereGeometry(0.08, 16, 16);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+        const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+        leftEye.position.set(-0.12, 0.9, 0.2);
+        const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+        rightEye.position.set(0.12, 0.9, 0.2);
+        
+        avatarGroup.add(avatar, headMesh, leftEye, rightEye);
+        return;
+      } else if (targetShape === 'alien') {
+        const head = new THREE.SphereGeometry(0.5, 32, 32);
+        head.scale(1, 1.4, 1);
+        avatar = new THREE.Mesh(head, material);
+        avatar.position.y = 0.8;
+        
+        const eyeGeo = new THREE.SphereGeometry(0.2, 16, 16);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+        leftEye.position.set(-0.2, 1, 0.3);
+        const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+        rightEye.position.set(0.2, 1, 0.3);
+        
+        avatarGroup.add(avatar, leftEye, rightEye);
+        return;
+      } else {
+        geometry = new THREE.CapsuleGeometry(0.5, 0.8, 8, 16);
+      }
+
+      avatar = new THREE.Mesh(geometry, material);
+      avatar.position.y = 0.3;
+      avatarGroup.add(avatar);
+
+      // Add simple face
+      const eyeGeo = new THREE.SphereGeometry(0.1, 16, 16);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.2, 0.7, 0.45);
+      avatarGroup.add(leftEye);
+
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+      rightEye.position.set(0.2, 0.7, 0.45);
+      avatarGroup.add(rightEye);
+
+      const pupilGeo = new THREE.SphereGeometry(0.05, 8, 8);
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      
+      const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
+      leftPupil.position.set(-0.2, 0.7, 0.53);
+      avatarGroup.add(leftPupil);
+
+      const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
+      rightPupil.position.set(0.2, 0.7, 0.53);
+      avatarGroup.add(rightPupil);
+    }
+
+    function clearAvatar() {
+      while (avatarGroup.children.length > 0) {
+        avatarGroup.remove(avatarGroup.children[0]);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      const time = Date.now() / 1000;
+      
+      // Breathing animation
+      const scale = 1 + Math.sin(time * 2) * 0.02;
+      avatarGroup.scale.set(scale, scale, scale);
+      
+      // Speaking animation
+      if (isSpeaking) {
+        avatarGroup.rotation.y = Math.sin(time * 8) * 0.05;
+        avatarGroup.position.y = Math.sin(time * 6) * 0.03;
+      } else {
+        avatarGroup.rotation.y = Math.sin(time * 0.5) * 0.1;
+        avatarGroup.position.y = 0;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function onResize() {
+      const container = elements.canvas.parentElement;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    // Ollama functions
+    async function checkOllama() {
+      try {
+        const res = await fetch(`${OLLAMA_HOST}/api/tags`);
+        if (res.ok) {
+          const data = await res.json();
+          const models = data.models || [];
+          
+          elements.modelSelect.innerHTML = '';
+          
+          if (models.length > 0) {
+            models.forEach(m => {
+              const opt = document.createElement('option');
+              opt.value = m.name;
+              opt.textContent = m.name;
+              if (m.name.includes('llama3') || m.name === DEFAULT_MODEL) {
+                opt.selected = true;
+                currentModel = m.name;
+              }
+              elements.modelSelect.appendChild(opt);
+            });
+            
+            elements.status.textContent = `Modelo: ${currentModel}`;
+            elements.sendBtn.disabled = false;
+            return true;
+          }
+        }
+        return false;
+      } catch (e) {
+        console.error('Ollama error:', e);
+        return false;
+      }
+    }
+
+    async function generate(prompt) {
+      const response = await fetch(`${OLLAMA_HOST}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: currentModel,
+          prompt: prompt,
+          stream: false
+        })
+      });
+
+      if (!response.ok) throw new Error(`Error: ${response.status}`);
+      const data = await response.json();
+      return data.response;
+    }
+
+    function typeResponse(text) {
+      let index = 0;
+      let displayed = '';
+      const bubble = elements.bubble;
+      bubble.classList.add('visible');
+      isSpeaking = true;
+      elements.status.textContent = 'Hablando...';
+
+      function type() {
+        if (index < text.length) {
+          displayed += text[index];
+          bubble.textContent = displayed;
+          index++;
+          const delay = (text[index - 1] === '.' || text[index - 1] === '?' || text[index - 1] === '!') ? 200 : 30 + Math.random() * 30;
+          setTimeout(type, delay);
+        } else {
+          isSpeaking = false;
+          elements.status.textContent = 'Listo';
+        }
+      }
+      type();
+    }
+
+    // Redesign handler
+    elements.retryOllamaBtn = document.getElementById('retry-ollama-btn');
+    elements.retryOllamaBtn?.addEventListener('click', () => checkOllama());
+
+    elements.redesignBtn.addEventListener('click', async () => {
+      const desc = elements.avatarDesc.value.trim().toLowerCase();
+      const color = elements.avatarColor.value;
+      
+      elements.redesignBtn.disabled = true;
+      elements.status.textContent = 'Diseñando avatar...';
+
+      try {
+        let newShape = 'capsule';
+        
+        if (desc.includes('esfera') || desc.includes('bola') || desc.includes('redondo')) {
+          newShape = 'sphere';
+        } else if (desc.includes('robot')) {
+          newShape = 'robot';
+        } else if (desc.includes('alien') || desc.includes('extranjero') || desc.includes('gracioso')) {
+          newShape = 'alien';
+        } else if (desc.includes('cápsula') || desc.includes('humano') || desc.includes('persona')) {
+          newShape = 'capsule';
+        } else if (desc) {
+          const prompt = `Determina qué forma geométrica básica representa mejor a: "${desc}". Responde solo una palabra: esfera, robot, alien, o cápsula.`;
+          const shapeResp = await generate(prompt).catch(() => 'cápsula');
+          if (shapeResp.toLowerCase().includes('esfera')) newShape = 'sphere';
+          else if (shapeResp.toLowerCase().includes('robot')) newShape = 'robot';
+          else if (shapeResp.toLowerCase().includes('alien')) newShape = 'alien';
+          else newShape = 'capsule';
+        }
+
+        avatarDescription = desc || 'persona amigable';
+        targetShape = newShape;
+        elements.avatarColor.value = color;
+        createAvatar();
+        elements.status.textContent = `Avatar: ${newShape}`;
+      } catch (e) {
+        elements.status.textContent = `Error: ${e.message}`;
+      } finally {
+        elements.redesignBtn.disabled = false;
+      }
+    });
+
+    // Send message
+    elements.sendBtn.addEventListener('click', async () => {
+      const prompt = elements.input.value.trim();
+      if (!prompt) return;
+
+      elements.sendBtn.disabled = true;
+      elements.status.textContent = 'Pensando...';
+      elements.bubble.classList.remove('visible');
+
+      try {
+        const response = await generate(prompt);
+        typeResponse(response);
+      } catch (error) {
+        elements.status.textContent = `Error: ${error.message}`;
+      } finally {
+        elements.sendBtn.disabled = false;
+      }
+    });
+
+    elements.input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        elements.sendBtn.click();
+      }
+    });
+
+    elements.modelSelect.addEventListener('change', (e) => {
+      currentModel = e.target.value;
+      elements.status.textContent = `Modelo: ${currentModel}`;
+    });
+
+    // Init
+    initThree();
+    checkOllama().then(ok => {
+      if (!ok) {
+        elements.status.textContent = 'Ollama no disponible';
+      }
+    });
+  </script>
+</body>
+</html>

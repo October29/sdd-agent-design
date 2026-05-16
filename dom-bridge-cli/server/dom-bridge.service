@@ -1,0 +1,11 @@
+[Unit]
+Description=DOM Bridge CLI Server
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node /home/%u/dom-bridge-cli/server/bridge-server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,14 @@
+{
+  "name": "figma-mcp-server",
+  "version": "1.0.0",
+  "description": "Enhanced MCP server for Figma design context",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "dotenv": "^16.6.1",
+    "axios": "^1.15.0"
+  }
+}

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo: Dark Mode Toggle</title>
+  <link rel="stylesheet" href="t5-apply/src/styles/global.css">
+  <style>
+    /* Demo specific styles */
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+    }
+    
+    .navbar-mock {
+      width: 100%;
+      max-width: 800px;
+      padding: 1rem 2rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .brand {
+      font-weight: 600;
+      font-size: 1.25rem;
+      color: var(--text-primary);
+    }
+    
+    .content {
+      width: 100%;
+      max-width: 800px;
+      padding: 2rem;
+      text-align: center;
+    }
+    
+    h1 {
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+    
+    p {
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+    }
+    
+    .status {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      background: var(--accent-color);
+      color: white;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      margin-top: 1rem;
+    }
+    
+    /* Toggle button styles from component */
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .toggle:hover {
+      background: var(--bg-hover);
+      transform: scale(1.05);
+    }
+    
+    .toggle:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 2px;
+    }
+    
+    .icon { display: none; }
+    .icon.active { display: block; }
+    
+    .info {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <!-- Mock Navbar with Toggle -->
+  <nav class="navbar-mock">
+    <span class="brand">Mi App</span>
+    <button 
+      id="themeToggle"
+      class="toggle"
+      aria-label="Cambiar tema"
+      title="Cambiar tema"
+    >
+      <!-- Moon Icon -->
+      <svg class="icon moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+      <!-- Sun Icon -->
+      <svg class="icon sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="5" />
+        <line x1="12" y1="1" x2="12" y2="3" />
+        <line x1="12" y1="21" x2="12" y2="23" />
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+        <line x1="1" y1="12" x2="3" y2="12" />
+        <line x1="21" y1="12" x2="23" y2="12" />
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+      </svg>
+    </button>
+  </nav>
+
+  <!-- Content -->
+  <main class="content">
+    <h1>Demo: Dark Mode Toggle</h1>
+    <p>Haz clic en el botón del navbar para alternar entre tema claro y oscuro. 
+       La preferencia se guarda en localStorage y persiste entre recargas.</p>
+    
+    <div class="card">
+      <h2 style="color: var(--text-primary); margin-top: 0;">Ejemplo de Componente</h2>
+      <p style="color: var(--text-secondary);">
+        Este componente usa CSS variables que cambian según el tema seleccionado. 
+        Fíjate cómo los colores se adaptan automáticamente.
+      </p>
+      <span id="themeStatus" class="status">Tema: Claro</span>
+    </div>
+  </main>
+
+  <div class="info">
+    ✅ Persistencia activa | ♿ Accesible | 🎨 CSS Variables
+  </div>
+
+  <script>
+    // Demo JavaScript (simplified version)
+    const toggle = document.getElementById('themeToggle');
+    const moonIcon = toggle.querySelector('.moon');
+    const sunIcon = toggle.querySelector('.sun');
+    const themeStatus = document.getElementById('themeStatus');
+    
+    // Check saved theme or system preference
+    let currentTheme = localStorage.getItem('app-theme') || 
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    
+    function updateTheme() {
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      localStorage.setItem('app-theme', currentTheme);
+      
+      // Update icons
+      if (currentTheme === 'light') {
+        moonIcon.classList.add('active');
+        sunIcon.classList.remove('active');
+        toggle.setAttribute('aria-label', 'Cambiar a tema oscuro');
+        themeStatus.textContent = 'Tema: Claro';
+      } else {
+        moonIcon.classList.remove('active');
+        sunIcon.classList.add('active');
+        toggle.setAttribute('aria-label', 'Cambiar a tema claro');
+        themeStatus.textContent = 'Tema: Oscuro';
+      }
+    }
+    
+    // Initial setup
+    updateTheme();
+    
+    // Toggle handler
+    toggle.addEventListener('click', () => {
+      currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+      updateTheme();
+    });
+  </script>
+</body>
+</html>

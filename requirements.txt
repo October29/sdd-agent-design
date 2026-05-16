@@ -1,0 +1,4 @@
+huggingface_hub
+python-dotenv
+# bpy is usually provided by Blender's internal Python, 
+# but if you need a standalone bpy (uncommon), it would be a separate installation.

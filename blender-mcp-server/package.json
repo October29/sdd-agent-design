@@ -1,0 +1,13 @@
+{
+  "name": "blender-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for Blender 3D interaction",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "dotenv": "^16.6.1"
+  }
+}

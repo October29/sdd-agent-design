@@ -1,0 +1,98 @@
+@startuml
+!theme plain
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam rectangle {
+    RoundCorner 15
+    BackgroundColor #FEFEFE
+}
+
+title ARQUITECTURA TÉCNICA DEFINITIVA SDD-DT (Inventory V1.0)
+
+' Orquestador
+rectangle "ORQUESTADOR MAESTRO\n(sdd-dt-flow)" as Brain #FFFF00
+
+' Capas de Herramientas (MCPs)
+package "INFRAESTRUCTURA (MCP Servers)" as MCP #F3E5F5 {
+    cloud "Stitch AI\n(UI Gen)" as ST
+    cloud "Figma\n(Context)" as FIG
+    cloud "Blender\n(3D Rendering)" as BL
+    cloud "HuggingFace\n(AI Models)" as HF
+    cloud "Local Shell\n(A11y/APCA Tools)" as SH
+}
+
+' Ciclo T0-T6 con todas sus skills integradas
+package "T0: HEALTH CHECK" as T0 #F5F5F5 {
+    rectangle "sdd-check-tools" as CTools
+}
+
+package "T1: EMPATIZAR" as T1 #E8F5E9 {
+    rectangle "sdd-empatizar" as Emp
+}
+
+package "T2: EXPLORAR" as T2 #E3F2FD {
+    rectangle "sdd-explore" as Exp
+    rectangle "sdd-init" as Init
+}
+
+package "T3: IDEAR & ESPECIFICAR" as T3 #FFF3E0 {
+    rectangle "sdd-idear" as Ide
+    rectangle "impeccable" as Imp #FFCC80
+    rectangle "sdd-spec" as Spec
+    rectangle "sdd-design" as Des
+    rectangle "design-md" as Dmd
+    rectangle "sdd-propose" as Prop
+}
+
+package "T4: PROTOTIPAR & ESTRUCTURAR" as T4 #F3E5F5 {
+    rectangle "sdd-prototipar" as Pro
+    rectangle "a11y-architect" as A11yArc #CE93D8
+    rectangle "sdd-tasks" as Task
+    rectangle "enhance-prompt" as Enh
+    rectangle "figma-replicator" as FigRep
+}
+
+package "T5: APLICAR & CONSTRUIR" as T5 #E0F7FA {
+    rectangle "sdd-apply" as App
+    rectangle "gen-ui" as GenUI #80DEEA
+    rectangle "stitch-loop" as SLoop
+    rectangle "emil-kowalski" as Emil #4DB6AC
+    rectangle "sdd-probar" as SProb
+}
+
+package "T6: VERIFICAR & ARCHIVAR" as T6 #FFEBEE {
+    rectangle "sdd-verify" as Ver
+    rectangle "a11y-audit" as A11yAud #EF9A9A
+    rectangle "judgment-day" as Judg #E57373
+    rectangle "sdd-iterar" as Iter
+    rectangle "sdd-archive" as Arc
+}
+
+' Relaciones de Activación
+Brain -down-> T0
+Brain -down-> T1
+Brain -down-> T2
+Brain -down-> T3
+Brain -down-> T4
+Brain -down-> T5
+Brain -down-> T6
+
+' Interacción con Herramientas
+CTools ..> ST : "Ping"
+Exp ..> FIG : "Get Specs"
+Exp ..> HF : "Model Search"
+Pro ..> ST : "Draft"
+Pro ..> BL : "3D Setup"
+App ..> ST : "Generate"
+App ..> SH : "Write File"
+Ver ..> SH : "Audit Scripts"
+
+' Inyección de Calidad Transversal
+Imp -[#FFCC80]right-> Ide : "Design Quality"
+A11yArc -[#CE93D8]right-> Pro : "Inclusive Structure"
+Emil -[#4DB6AC]right-> App : "Micro-interactions"
+A11yAud -[#EF9A9A]right-> Ver : "A11y Validation"
+Judg -[#E57373]right-> Ver : "Code Review"
+
+footer Fuente: Auditoría Técnica del Workspace (2026)
+@enduml

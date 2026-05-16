@@ -1,0 +1,19 @@
+{
+  "name": "stitch-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for Stitch AI design generation",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node index.js"
+  },
+  "keywords": ["mcp", "stitch", "design", "ui"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "dotenv": "^16.6.1",
+    "axios": "^1.15.0"
+  }
+}

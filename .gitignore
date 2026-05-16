@@ -1,0 +1,35 @@
+# Environment variables
+.env
+.env.local
+*.KEY.md
+*APIKEY.md
+
+# Dependencies
+node_modules/
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated screen artifacts (Stitch output)
+screens/
+
+# Output directories (generated artifacts)
+output/
+
+# Experiments (not part of core project)
+experiments/
+
+# Model caches
+.qwen/
+.gemini/

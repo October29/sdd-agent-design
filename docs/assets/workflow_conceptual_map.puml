@@ -1,0 +1,86 @@
+@startuml
+!theme plain
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam rectangle {
+    RoundCorner 10
+}
+
+title Mapa Conceptual: Orquestación DT-SDD
+
+' Nodo Central
+rectangle "ORQUESTADOR MAESTRO\n(sdd-dt-flow)" as Orchestrator #FFF9C4
+
+' Capa de Agentes Lógicos (Contenedores de Skills)
+package "Agente de Diagnóstico y Contexto" as AgentContext #E3F2FD {
+    rectangle "sdd-check-tools (T0)" as T0
+    rectangle "sdd-explore (T2)" as T2
+}
+
+package "Agente de Diseño Humano (DT)" as AgentDT #E8F5E9 {
+    rectangle "sdd-empatizar (T1)" as T1
+    rectangle "sdd-idear (T3)" as T3
+    rectangle "sdd-prototipar (T4)" as T4
+}
+
+package "Agente de Arquitectura (SDD)" as AgentSDD #FFF3E0 {
+    rectangle "sdd-spec (T3)" as T3S
+    rectangle "sdd-design (T3)" as T3D
+    rectangle "sdd-tasks (T4)" as T4T
+}
+
+package "Agente de Implementación" as AgentDev #F3E5F5 {
+    rectangle "sdd-apply (T5)" as T5A
+    rectangle "sdd-probar (T5)" as T5P
+}
+
+package "Agente de Calidad e Histórico" as AgentQA #FFEBEE {
+    rectangle "sdd-verify (T6)" as T6V
+    rectangle "sdd-iterar (T6)" as T6I
+    rectangle "sdd-archive (T6)" as T6R
+}
+
+' Herramientas MCP (Nube de servicios)
+cloud "Stitch MCP\n(UI Gen)" as Stitch #F3E5F5
+cloud "Blender MCP\n(3D Gen)" as Blender #F3E5F5
+cloud "Figma MCP\n(Context)" as Figma #F3E5F5
+cloud "HuggingFace MCP\n(AI Models)" as HF #F3E5F5
+
+' Relaciones de Delegación
+Orchestrator -down-> AgentContext : "1. Valida Herramientas"
+Orchestrator -down-> AgentDT : "2. Delega Visión Humana"
+Orchestrator -down-> AgentSDD : "3. Delega Lógica Técnica"
+Orchestrator -down-> AgentDev : "4. Delega Construcción"
+Orchestrator -down-> AgentQA : "5. Delega Verificación"
+
+' Conexiones de Herramientas
+T0 ..> Stitch : "Test"
+T0 ..> Blender : "Test"
+T2 ..> Figma : "Fetch Design"
+T2 ..> HF : "Model Search"
+T4 ..> Stitch : "Drafting"
+T4 ..> Blender : "3D Mockup"
+T5A ..> Stitch : "Generation"
+
+' Salida de Artefactos (Resultados)
+artifact "empathy-map.md" as Art1
+artifact "exploration.md" as Art2
+artifact "ideation.md" as Art3
+artifact "spec.md / design.md" as Art4
+artifact "prototype.md" as Art5
+artifact "tasks.md" as Art6
+artifact "vanguard-edu.html" as Art7
+artifact "verify-report.md" as Art8
+
+T1 -> Art1
+T2 -> Art2
+T3 -> Art3
+T3S -> Art4
+T3D -> Art4
+T4 -> Art5
+T4T -> Art6
+T5A -> Art7
+T6V -> Art8
+
+footer Proceso Completo: Del Prompt al Artefacto Archivado
+@enduml

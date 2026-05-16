@@ -1,0 +1,9 @@
+schema_version = "1.0.0"
+id = "blender_mcp"
+version = "1.5.5"
+name = "Blender MCP"
+tagline = "Connect Blender to Claude AI via MCP"
+maintainer = "Siddharth Ahuja <siddharthahuja8@gmail.com>"
+license = ["MIT"]
+type = "add-on"
+blender_version_min = "3.0.0"

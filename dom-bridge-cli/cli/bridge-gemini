@@ -1,0 +1,61 @@
+#!/bin/bash
+
+# DOM Bridge Wrapper for Gemini CLI
+# Usage: bridge-gemini "your prompt" [--no-context] [--show-context] [--clear-context] [--history n]
+
+CONTEXT_FILE="$HOME/.bridge/context.md"
+HISTORY_DIR="$HOME/.bridge/history"
+
+# Function to clear context
+clear_context() {
+    read -p "Are you sure you want to clear the context? (y/N) " confirm
+    if [[ $confirm == [yY] ]]; then
+        rm -f "$CONTEXT_FILE"
+        rm -rf "$HISTORY_DIR"/*
+        echo "Context and history cleared."
+    fi
+    exit 0
+}
+
+# Function to show context
+show_context() {
+    if [ -f "$CONTEXT_FILE" ]; then
+        cat "$CONTEXT_FILE"
+        echo -e "\n--- End of context ---\n"
+    else
+        echo "No context found."
+    fi
+}
+
+# Function to show history
+show_history() {
+    local n=${1:-10}
+    echo "Last $n captures:"
+    ls -dt "$HISTORY_DIR"/*.md 2>/dev/null | head -n "$n" | nl
+    exit 0
+}
+
+# Parse flags
+USE_CONTEXT=true
+PROMPT=""
+
+while [[ "$#" -gt 0 ]]; do
+    case $1 in
+        --no-context) USE_CONTEXT=false ;;
+        --show-context) show_context ;;
+        --clear-context) clear_context ;;
+        --history) show_history "$2"; shift ;;
+        *) PROMPT="$PROMPT $1" ;;
+    esac
+    shift
+done
+
+# Execute with or without context
+if [ "$USE_CONTEXT" = true ] && [ -f "$CONTEXT_FILE" ]; then
+    CONTEXT=$(cat "$CONTEXT_FILE")
+    FULL_PROMPT="$CONTEXT\n\nUsuario: $PROMPT"
+    echo -e "[BRIDGE] Inyectando contexto..."
+    gemini "$FULL_PROMPT"
+else
+    gemini "$PROMPT"
+fi

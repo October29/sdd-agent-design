@@ -1,0 +1,90 @@
+# openspec/config.yaml
+schema: spec-driven
+
+context: |
+  Tech stack: Multi-project workspace — React 18/19 + Vite + TypeScript + Tailwind CSS, Three.js (React Three Fiber), Express.js backend, Python + HuggingFace Inference SDK (MCP server).
+  Architecture: SDD (Spec-Driven Development) with DESIGN.md as Source of Truth, agent team workflows, OpenSpec artifact persistence.
+  Testing: vitest + Playwright (nekos-vault), visual/semantic verification against DESIGN.md tokens and specs.
+  Style: Semantic Engineering Framework — multi-theme (Emerald Ledger, Sapphire Vault, Quartz Light), Inter/Geist typography, functional color roles.
+  UX Framework: ISO 9241-210 (Human-Centered Design), Hick's Law, Fitts's Law, Gestalt Principles, Cognitive Load Theory (Sweller), WCAG 2.1 / APCA contrast.
+  Automation: sdd-auto script, Stitch MCP, Figma MCP, Style Dictionary.
+  Validation Tools: dembrandt (token extraction), apca-check (contrast validation), axe-core (accessibility audit).
+
+ux_principles:
+  hick_law: |
+    Reduce decision time by limiting visible options. Use progressive disclosure.
+    MAX visible primary CTAs per section: 2. Navigation items grouped logically.
+  fitts_law: |
+    Interactive targets MUST meet minimum sizes: 44x44px (touch), 24x24px (pointer).
+    High-frequency actions placed near user's current focus area.
+  gestalt_proximity: |
+    Elements related functionally MUST be visually grouped (margin ≤ 8px between related, ≥ 24px between groups).
+  gestalt_similarity: |
+    Same-action elements MUST share visual properties (color, shape). Different importance = different style.
+  cognitive_load: |
+    Eliminate extraneous load: no redundant text, no decorative noise that competes with task.
+    Germane load supported: progressive disclosure reveals complexity on demand.
+  wcag_apca: |
+    Body text (16px): Lc ≥ 75. Large text (18pt+): Lc ≥ 60. Icons/info: Lc ≥ 45.
+    Validate all color pairs with APCA, not just WCAG 2.1 ratios.
+  iso_9241_210: |
+    Every design decision MUST trace back to user context, task analysis, or empirical evidence.
+    No aesthetic choice overrides usability requirement.
+
+rules:
+  dt_flow:
+    - T1 Empatizar MUST produce empathy-map before Explore starts
+    - T3 Idear MUST produce ideation before Spec/Design starts
+    - T4 Prototipar MUST produce prototype before Tasks starts
+    - T5 Probar scenarios MUST feed sdd-verify compliance matrix
+    - T6 Iterar decides archive or re-cycle
+    - Dev sprint NEVER starts without validated SDD artifact
+  proposal:
+    - Include visual reference/moodboard intent
+    - Identify affected UI components and design tokens
+    - Include rollback plan for risky changes
+    - State user context (who, task, environment) per ISO 9241-210
+    - Identify cognitive load risks and mitigation strategy
+  specs:
+    - Use Given/When/Then format for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+    - Define semantic UI requirements (Atmosphere, Geometry, etc.)
+    - Must specify Functional Roles for any new colors
+    - Validate: Hick's Law compliance (max 2 primary CTAs per view)
+    - Validate: Fitts's Law targets (min 44x44px touch, 24x24px pointer)
+    - Validate: Gestalt grouping (related items within 8px, groups separated by 24px+)
+    - Include APCA contrast requirements for all text/background pairs
+  design:
+    - Use DESIGN.md structure as the primary architectural reference
+    - Include sequence diagrams for complex flows
+    - Document architecture decisions with rationale
+    - Apply Gestalt principles: proximity, similarity, continuity, closure, figure/ground
+    - Cognitive Load: eliminate extraneous, support germane via progressive disclosure
+    - Typography hierarchy MUST support scanability (headlines 3x body size minimum)
+  tasks:
+    - Group tasks by phase (Discovery, Spec, Design, Implementation, Verification)
+    - Use hierarchical numbers (1.1, 1.2, etc.)
+    - Keep tasks focused on semantic UI/UX consistency
+    - Include accessibility validation tasks (APCA, target sizes, keyboard navigation)
+  apply:
+    - Follow DESIGN.md semantic rules rigorously
+    - Leverage Stitch MCP for technical UI generation
+    - Follow existing code patterns and conventions
+    - Enforce minimum touch targets: 44x44px
+    - Enforce APCA contrast thresholds (body Lc≥75, large Lc≥60)
+    - Use Atomic Design structure (atoms → molecules → organisms → templates → pages)
+  verify:
+    - Run visual/semantic checks if test infrastructure exists
+    - Validate against DESIGN.md tokens and spec scenarios
+    - Compare implementation against every spec scenario
+    - Run APCA contrast validation on all text/background pairs (use apca-check)
+    - Extract tokens with dembrandt and compare against DESIGN.md source of truth
+    - Verify Hick's Law: no more than 2 primary CTAs visible per section
+    - Verify Fitts's Law: all interactive targets meet minimum size thresholds
+    - Verify Gestalt grouping: related elements proximate, groups visually distinct
+    - Generate SUS-style usability score estimate based on cognitive load analysis
+  archive:
+    - Ensure DESIGN.md is updated with any new or modified design tokens
+    - Warn before merging destructive deltas (large removals)
+    - Document UX validation results (APCA scores, target sizes, grouping checks)
+    - Archive includes before/after comparison if significant visual changes occurred

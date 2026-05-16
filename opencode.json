@@ -1,0 +1,133 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "command": {
+    "sdd-init": {
+      "template": "Run sdd-init skill to initialize Spec-Driven Development context in this project. Detect stack, conventions, and bootstrap the active persistence backend.",
+      "description": "Initialize SDD context"
+    },
+    "sdd-explore": {
+      "template": "Run sdd-explore skill to investigate and explore ideas before committing to a change. Investigate codebase, clarify requirements, and provide risks.",
+      "description": "Explore and investigate"
+    },
+    "sdd-propose": {
+      "template": "Run sdd-propose skill to create a change proposal with intent, scope, and approach.",
+      "description": "Create change proposal"
+    },
+    "sdd-spec": {
+      "template": "Run sdd-spec skill to write specifications with requirements and scenarios (delta specs for changes).",
+      "description": "Write specifications"
+    },
+    "sdd-design": {
+      "template": "Run sdd-design skill to create technical design document with architecture decisions and approach.",
+      "description": "Technical design"
+    },
+    "sdd-tasks": {
+      "template": "Run sdd-tasks skill to break down a change into an implementation task checklist.",
+      "description": "Task breakdown"
+    },
+    "sdd-apply": {
+      "template": "Run sdd-apply skill to implement tasks from the change, writing actual code following the specs and design.",
+      "description": "Implement change"
+    },
+    "sdd-verify": {
+      "template": "Run sdd-verify skill to validate that implementation matches specs, design, and tasks.",
+      "description": "Verify implementation"
+    },
+    "sdd-archive": {
+      "template": "Run sdd-archive skill to sync delta specs to main specs and archive a completed change.",
+      "description": "Archive completed change"
+    },
+    "stitch-design": {
+      "template": "Run stitch-design skill. Unified entry point for Stitch design work: prompt enhancement, design system synthesis, screen generation/editing.",
+      "description": "Stitch design workflow"
+    },
+    "stitch-loop": {
+      "template": "Run stitch-loop skill to iteratively build websites using Stitch with an autonomous baton-passing loop pattern.",
+      "description": "Stitch iterative loop"
+    },
+    "design-md": {
+      "template": "Run design-md skill to analyze Stitch projects and synthesize a semantic design system into DESIGN.md files.",
+      "description": "Synthesize design system"
+    },
+    "enhance-prompt": {
+      "template": "Run enhance-prompt skill to transform vague UI ideas into polished, Stitch-optimized prompts.",
+      "description": "Enhance UI prompt"
+    },
+    "gen-ui": {
+      "template": "Run gen-ui skill to generate fully functional, interactive single-file web applications.",
+      "description": "Generate UI app"
+    },
+    "impeccable": {
+      "template": "Run impeccable skill to deliver professional-grade interfaces following the Impeccable framework.",
+      "description": "Impeccable design"
+    },
+    "a11y-audit": {
+      "template": "Run a11y-audit skill to audit accessibility with axe-core and validate contrast APCA.",
+      "description": "Accessibility audit"
+    },
+    "judgment-day": {
+      "template": "Run judgment-day skill. Launch two independent blind judge sub-agents simultaneously to review the same target, synthesize findings, apply fixes, and re-judge until both pass.",
+      "description": "Adversarial review"
+    },
+    "skill-registry": {
+      "template": "Run skill-registry skill to update the skill registry for the current project. Scan user skills and project conventions, write .atl/skill-registry.md.",
+      "description": "Update skill registry"
+    },
+    "issue-creation": {
+      "template": "Run issue-creation skill to create a GitHub issue using the issue-first enforcement system.",
+      "description": "Create GitHub issue"
+    },
+    "branch-pr": {
+      "template": "Run branch-pr skill to create a pull request following the issue-first enforcement system.",
+      "description": "Create PR"
+    },
+    "prompt-optimizer": {
+      "template": "Run prompt-optimizer skill to optimize and compress technical prompts before sending to cloud models.",
+      "description": "Optimize prompt"
+    },
+    "go-testing": {
+      "template": "Run go-testing skill following the testing patterns for Gentleman.Dots, including Bubbletea TUI testing.",
+      "description": "Go testing patterns"
+    },
+    "blender": {
+      "template": "Run blender skill for 3D modeling, scene setup, and character creation in Blender.",
+      "description": "3D Blender work"
+    },
+    "figma-replicate": {
+      "template": "Run figma-replicator skill to transform Figma designs into functional web pages. Analyzes Figma, extracts design tokens, maps to React/Tailwind, and verifies visual parity.",
+      "description": "Replicate Figma to Web"
+    }
+  },
+  "mcp": {
+    "blender": {
+      "type": "local",
+      "command": ["node", "blender-mcp-server/index.js"],
+      "enabled": true,
+      "environment": {}
+    },
+    "stitch": {
+      "type": "local",
+      "command": ["node", "stitch-mcp-server/index.js"],
+      "enabled": true,
+      "environment": {
+        "STITCH_API_KEY": "${STITCH_API_KEY}"
+      }
+    },
+    "figma": {
+      "type": "local",
+      "command": ["node", "figma-mcp-server/index.js"],
+      "enabled": true,
+      "environment": {
+        "FIGMA_API_KEY": "${FIGMA_API_KEY}"
+      }
+    },
+    "huggingface": {
+      "type": "local",
+      "command": ["node", "hf-mcp-server/index.js"],
+      "enabled": true,
+      "environment": {
+        "HF_TOKEN": "${HF_TOKEN}"
+      }
+    }
+  }
+}

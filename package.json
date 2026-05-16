@@ -1,0 +1,19 @@
+{
+  "devDependencies": {
+    "@axe-core/cli": "^4.11.2",
+    "@headlessui/react": "^2.2.10",
+    "apca-check": "^0.1.1",
+    "axe-core": "^4.11.3",
+    "figma-context-mcp": "^1.5.0",
+    "lodash": "^4.18.1",
+    "lucide-react": "^1.8.0",
+    "playwright": "^1.59.1",
+    "sharp": "^0.34.5",
+    "style-dictionary": "^5.4.0"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "axios": "^1.15.0",
+    "dotenv": "^17.4.2"
+  }
+}

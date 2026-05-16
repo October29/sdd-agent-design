@@ -1,0 +1,14 @@
+name: fix-neotokyo-links
+created: 2026-05-10
+status: active
+phase: sdd-archive
+description: Corregir errores de carga de scripts (MIME type mismatch) y pantalla en negro en neotokyo-writer.html.
+
+artifacts:
+  empathy_map: empathy-map.md
+  exploration: exploration.md
+  proposal: proposal.md
+  spec: specs/ui/spec.md
+  design: design.md
+  tasks: tasks.md
+  verify_report: verify-report.md

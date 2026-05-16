@@ -1,0 +1,11 @@
+name: stellar-map-web
+created: 2026-04-21
+status: active
+phase: sdd-init
+description: StellarMap Web - Interactive celestial map with AR, geolocation and 3D rendering
+
+artifacts:
+  proposal: proposal.md
+  specs: specs/stellar-map.md
+  design: design.md
+  tasks: tasks.md

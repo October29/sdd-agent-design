@@ -1,0 +1,83 @@
+@startuml
+!theme silver
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam TitleFontSize 20
+
+title Flujo Maestro SDD-DT (6 Tiempos + Skills + MCPs)
+
+' Definición de Carriles
+box "Usuario" #F9F9F9
+    actor User
+end box
+
+box "Capa de Diseño (DT)" #E8F5E9
+    participant "DT Phase" as DT
+end box
+
+box "Capa de Ingeniería (SDD)" #E3F2FD
+    participant "SDD Phase" as SDD
+end box
+
+box "Agente (Skills)" #FFF3E0
+    participant "Skills System" as Agent
+end box
+
+box "Herramientas (MCPs)" #F3E5F5
+    participant "MCP Servers" as MCP
+end box
+
+box "Persistencia (Artifacts)" #ECEFF1
+    participant "File System" as Docs
+end box
+
+== T0: Verificación de Salud ==
+User -> Agent : /sdd-dt-flow (Prompt)
+Agent -> Agent : **sdd-check-tools**
+Agent -> MCP : list_projects / check_connection
+MCP -> Agent : Status (OK/FAIL)
+
+== T1: Empatía (Problem Space) ==
+DT -> Agent : Inicia T1
+Agent -> Agent : **sdd-empatizar**
+Agent -> Docs : **empathy-map.md**
+
+== T2: Contexto & Exploración ==
+Agent -> SDD : Habilita T2
+Agent -> Agent : **sdd-explore**
+Agent -> MCP : Figma (get_context) / HF (search)
+Agent -> Docs : **exploration.md**
+
+== T3: Ideación & Especificación ==
+DT -> Agent : Inicia T3
+Agent -> Agent : **sdd-idear**
+Agent -> Docs : **ideation.md** (Metáfora única)
+Agent -> Agent : **sdd-spec** & **sdd-design**
+Agent -> Docs : **spec.md** & **design.md**
+
+== T4: Prototipado & Tareas ==
+DT -> Agent : Inicia T4
+Agent -> Agent : **sdd-prototipar**
+Agent -> MCP : Stitch (generate) / Blender (3D)
+Agent -> Docs : **prototype.md**
+Agent -> Agent : **sdd-tasks**
+Agent -> Docs : **tasks.md**
+
+== T5: Implementación & Dinámica ==
+Agent -> SDD : Habilita T5
+Agent -> Agent : **sdd-apply**
+Agent -> MCP : Stitch (edit) / Shell (write)
+Agent -> Docs : **[project].html** (Artefacto)
+Agent -> Agent : **sdd-probar** (Usability)
+Agent -> Docs : **usability-test.md**
+
+== T6: Verificación & Cierre ==
+Agent -> SDD : Inicia T6
+Agent -> Agent : **sdd-verify** (Audit)
+Agent -> Agent : **sdd-iterar** (Decision)
+Agent -> Docs : **verify-report.md** / **iteration-brief.md**
+Agent -> Agent : **sdd-archive**
+Agent -> Docs : **archive/ (Historizado)**
+
+User <- Agent : Entrega Final & Success Report
+@enduml

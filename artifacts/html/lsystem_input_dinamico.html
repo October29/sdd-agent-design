@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0;background:#0b0a12;">
+<canvas id="c" style="display:block;width:100%;"></canvas>
+<div style="font-family:'Helvetica Neue',sans-serif;padding:8px 6px 6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:11px;color:#6b5090;">
+<input id="brand" type="text" value="ADDON IA ENTERPRISE"
+style="font-family:'Helvetica Neue',sans-serif;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid #3a2560;background:#16102a;color:#d0b8ff;outline:none;width:220px;letter-spacing:0.05em;">
+<button onclick="applyInput()" style="font-family:'Helvetica Neue',sans-serif;font-size:11px;padding:5px 12px;border-radius:6px;border:none;background:#5a20a0;color:#fff;cursor:pointer;">Aplicar</button>
+<label style="display:flex;align-items:center;gap:5px;">Generación
+<input type="range" id="gen" min="1" max="7" value="4" step="1" style="width:70px;">
+<span id="gv">4</span>
+</label>
+<label style="display:flex;align-items:center;gap:5px;">Ángulo
+<input type="range" id="ang" min="10" max="60" value="27" step="1" style="width:70px;">
+<span id="av">27°</span>
+</label>
+<label style="display:flex;align-items:center;gap:5px;">Modo
+<input type="range" id="mode" min="0" max="2" value="0" step="1" style="width:55px;">
+<span id="mv">seed 1</span>
+</label>
+<label style="display:flex;align-items:center;gap:5px;">Fondo
+<input type="range" id="bg" min="0" max="1" value="0" step="1" style="width:45px;">
+<span id="bv">oscuro</span>
+</label>
+<label style="display:flex;align-items:center;gap:5px;">Nodos
+<input type="range" id="nodes" min="0" max="1" value="1" step="1" style="width:45px;">
+<span id="nv">on</span>
+</label>
+<label style="display:flex;align-items:center;gap:5px;">Letras
+<input type="range" id="letters" min="0" max="1" value="1" step="1" style="width:45px;">
+<span id="lv">on</span>
+</label>
+</div>
+<div id="info" style="font-family:'Helvetica Neue',sans-serif;font-size:10px;color:#3d2860;padding:0 6px 6px;">
+Escribe cualquier texto y pulsa Aplicar — las letras generan sus propias reglas de crecimiento
+</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 680, H = 660;
+canvas.width = W; canvas.height = H;
+
+let BRAND = "ADDON IA ENTERPRISE";
+let genVal = 4, angVal = 27, modeVal = 0, bgDark = true, showNodes = true, showLetters = true;
+let needsRedraw = true;
+
+const PHI_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+function charToRule(ch) {
+  const v = ch.charCodeAt(0);
+  const nv = Math.max(0, Math.min(1, (v - 65) / 25));
+  const branch = nv > 0.5 ? `[+F${ch}][-F${ch}]` : `[+F${ch}]`;
+  const forward = nv > 0.3 ? `FF` : `F`;
+  const twist = nv > 0.7 ? `[++F${ch}][--F${ch}]` : '';
+  return forward + branch + twist + 'F';
+}
+
+function buildRulesAndAxioms(brand) {
+  const clean = brand.replace(/\s+/g, '').toUpperCase();
+  const unique = [...new Set(clean.split(''))];
+  const rules = {};
+  unique.forEach(ch => { rules[ch] = charToRule(ch); });
+
+  const words = brand.trim().toUpperCase().split(/\s+/);
+  const axioms = [
+    words[0] || clean.slice(0,5),
+    words.slice(0, 2).join('') || clean.slice(0,8),
+    words[words.length-1] || clean.slice(-6),
+  ];
+  return { rules, axioms };
+}
+
+function expand(axiom, rules, gens) {
+  let str = axiom;
+  for (let g = 0; g < gens; g++) {
+    let next = '';
+    for (const ch of str) next += rules[ch] !== undefined ? rules[ch] : ch;
+    str = next;
+    if (str.length > 130000) break;
+  }
+  return str;
+}
+
+function interpret(lstr, stepLen, angle) {
+  const stack = [];
+  let x = 0, y = 0, a = -Math.PI/2, depth = 0, scale = 1.0;
+  const segs = [];
+  const nodes = [];
+  const letters = []; // Track letter positions
+
+  for (const ch of lstr) {
+    // Check if this is a letter (A-Z) from the original brand
+    if (/[A-Z]/.test(ch) && ch !== 'F') {
+      letters.push({ch, x, y, depth, scale});
+    }
+    
+    switch(ch) {
+    case 'F': {
+      const nx = x + Math.cos(a)*stepLen*scale;
+      const ny = y + Math.sin(a)*stepLen*scale;
+      segs.push({x1:x,y1:y,x2:nx,y2:ny,depth,scale,ax:a});
+      x=nx; y=ny; break;
+    }
+    case '+': a += angle*Math.PI/180; break;
+    case '-': a -= angle*Math.PI/180; break;
+    case '[':
+      stack.push({x,y,a,depth,scale});
+      nodes.push({x, y, depth, scale});
+      depth++;
+      break;
+    case ']':
+      if(stack.length){
+        const s=stack.pop();
+        x=s.x; y=s.y; a=s.a; depth=s.depth; scale=s.scale;
+      }
+      break;
+    case '|': a += Math.PI; break;
+    case '@': scale *= 0.72; break;
+    }
+  }
+  return { segs, nodes, letters };
+}
+
+function boundingBox(segs) {
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  segs.forEach(s=>{
+    minX=Math.min(minX,s.x1,s.x2); minY=Math.min(minY,s.y1,s.y2);
+    maxX=Math.max(maxX,s.x1,s.x2); maxY=Math.max(maxY,s.y1,s.y2);
+  });
+  return {minX,minY,maxX,maxY,w:maxX-minX||1,h:maxY-minY||1};
+}
+
+const SCHEMES = [
+  d => ['#2a0a4a','#5a15a0','#9030d0','#c040e0','#e060c0','#ff90d0'][Math.min(d,5)],
+  d => ['#001040','#0040b0','#0090e0','#40c0ff','#a0e8ff','#ffffff'][Math.min(d,5)],
+  d => ['#0a1a00','#1a4010','#3a8020','#70c030','#b0e050','#f0ff80'][Math.min(d,5)],
+];
+const TIP_COLORS = ['#ff90d0','#a0e8ff','#f0ff80'];
+const NODE_COLORS = ['#e060c0','#40c0ff','#70c030'];
+const LETTER_COLORS = ['#ffffff','#a0e8ff','#f0ff80'];
+const MODE_NAMES = ['seed 1','seed 2','seed 3'];
+
+function applyInput() {
+  const val = document.getElementById('brand').value.trim();
+  if (val.length < 1) return;
+  BRAND = val;
+  needsRedraw = true;
+  document.getElementById('info').textContent =
+  `"${BRAND}" → ${[...new Set(BRAND.replace(/\s/g,'').toUpperCase())].length} reglas de producción generadas`;
+}
+
+document.getElementById('brand').addEventListener('keydown', e => {
+  if (e.key === 'Enter') applyInput();
+});
+
+document.getElementById('gen').addEventListener('input', e => {
+  genVal = +e.target.value;
+  document.getElementById('gv').textContent = genVal;
+  needsRedraw = true;
+});
+document.getElementById('ang').addEventListener('input', e => {
+  angVal = +e.target.value;
+  document.getElementById('av').textContent = angVal + '°';
+  needsRedraw = true;
+});
+document.getElementById('mode').addEventListener('input', e => {
+  modeVal = +e.target.value;
+  document.getElementById('mv').textContent = MODE_NAMES[modeVal];
+  needsRedraw = true;
+});
+document.getElementById('bg').addEventListener('input', e => {
+  bgDark = +e.target.value === 0;
+  document.getElementById('bv').textContent = bgDark ? 'oscuro' : 'claro';
+  needsRedraw = true;
+});
+document.getElementById('nodes').addEventListener('input', e => {
+  showNodes = +e.target.value === 1;
+  document.getElementById('nv').textContent = showNodes ? 'on' : 'off';
+  needsRedraw = true;
+});
+document.getElementById('letters').addEventListener('input', e => {
+  showLetters = +e.target.value === 1;
+  document.getElementById('lv').textContent = showLetters ? 'on' : 'off';
+  needsRedraw = true;
+});
+
+// Draw filled letter spheres
+function drawLetterSpheres(letters, tx, ty, sc) {
+  if (!showLetters || !letters.length) return;
+  
+  const letterColor = LETTER_COLORS[modeVal];
+  
+  letters.forEach(l => {
+    const px = l.x * sc + tx;
+    const py = l.y * sc + ty;
+    const radius = Math.max(8, 12 - l.depth * 1.5) * sc;
+    
+    ctx.save();
+    
+    // Outer glow
+    const gradient = ctx.createRadialGradient(px, py, 0, px, py, radius * 1.5);
+    gradient.addColorStop(0, letterColor + 'cc');
+    gradient.addColorStop(0.4, letterColor + '66');
+    gradient.addColorStop(1, letterColor + '00');
+    ctx.fillStyle = gradient;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(px, py, radius * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Filled sphere background
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = letterColor + '22';
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Solid inner fill
+    ctx.fillStyle = letterColor + '44';
+    ctx.beginPath();
+    ctx.arc(px, py, radius * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Highlight
+    ctx.fillStyle = letterColor + 'aa';
+    ctx.beginPath();
+    ctx.arc(px - radius * 0.3, py - radius * 0.3, radius * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Border ring
+    ctx.strokeStyle = letterColor;
+    ctx.lineWidth = Math.max(1, sc);
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    
+    // Letter text
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.max(8, Math.floor(10 * sc))}px Helvetica Neue`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(l.ch, px, py);
+    
+    ctx.restore();
+  });
+}
+
+// Metaball-style node rendering with fill
+function drawMetaballNodes(nodes, segs, tx, ty, sc) {
+  if (!showNodes || !nodes.length) return;
+
+  const threshold = 15 * sc;
+  const groups = [];
+  const used = new Set();
+
+  for (let i = 0; i < nodes.length; i++) {
+    if (used.has(i)) continue;
+    const group = [nodes[i]];
+    used.add(i);
+
+    for (let j = i + 1; j < nodes.length; j++) {
+      if (used.has(j)) continue;
+      const dx = nodes[i].x - nodes[j].x;
+      const dy = nodes[i].y - nodes[j].y;
+      if (Math.sqrt(dx*dx + dy*dy) < threshold) {
+        group.push(nodes[j]);
+        used.add(j);
+      }
+    }
+    groups.push(group);
+  }
+
+  const colorFn = SCHEMES[modeVal];
+  const nodeColor = NODE_COLORS[modeVal];
+
+  groups.forEach(group => {
+    let cx = 0, cy = 0, maxDepth = 0;
+    group.forEach(n => {
+      cx += n.x;
+      cy += n.y;
+      maxDepth = Math.max(maxDepth, n.depth);
+    });
+    cx /= group.length;
+    cy /= group.length;
+
+    const px = cx * sc + tx;
+    const py = cy * sc + ty;
+    const radius = Math.min(25, 8 + group.length * 3) * sc;
+
+    // Draw connecting lines
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    ctx.strokeStyle = nodeColor;
+    ctx.lineWidth = Math.max(1, 2 * sc);
+    ctx.lineCap = 'round';
+
+    const nearby = [];
+    segs.forEach(s => {
+      const ex = s.x2 * sc + tx;
+      const ey = s.y2 * sc + ty;
+      const dx = ex - px;
+      const dy = ey - py;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < radius * 2.5 && dist > radius * 0.3) {
+        nearby.push({x: ex, y: ey, dist, depth: s.depth});
+      }
+    });
+
+    nearby.forEach(n => {
+      const t = 1 - Math.min(1, n.dist / (radius * 2));
+      ctx.globalAlpha = 0.3 * t;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      const mx = (px + n.x) / 2;
+      const my = (py + n.y) / 2;
+      ctx.quadraticCurveTo(mx + (Math.random()-0.5)*radius*0.5, my + (Math.random()-0.5)*radius*0.5, n.x, n.y);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Draw filled node with glow
+    const gradient = ctx.createRadialGradient(px, py, 0, px, py, radius);
+    gradient.addColorStop(0, nodeColor + '99');
+    gradient.addColorStop(0.3, nodeColor + '66');
+    gradient.addColorStop(0.6, nodeColor + '33');
+    gradient.addColorStop(1, nodeColor + '00');
+
+    ctx.save();
+    
+    // Outer glow
+    ctx.fillStyle = gradient;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Solid fill layer
+    ctx.fillStyle = nodeColor + '44';
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.arc(px, py, radius * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Inner solid
+    ctx.fillStyle = nodeColor + '77';
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.arc(px, py, radius * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Halo ring
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = nodeColor;
+    ctx.lineWidth = Math.max(0.5, sc);
+    ctx.beginPath();
+    ctx.arc(px, py, radius * 0.6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Center dot
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(px, py, Math.max(1.5, 2.5 * sc), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawLSystem() {
+  const { rules, axioms } = buildRulesAndAxioms(BRAND);
+  const axiom = axioms[modeVal] || axioms[0];
+  const lstr = expand(axiom, rules, genVal);
+  const step = Math.max(2, 38 - genVal * 4.5);
+  const { segs, nodes, letters } = interpret(lstr, step, angVal);
+  if (!segs.length) return;
+
+  const bb = boundingBox(segs);
+  const pad = 44;
+  const sc = Math.min((W-pad*2)/bb.w, (H-pad*2)/bb.h, 2.8);
+  const tx = pad - bb.minX*sc + (W-pad*2-bb.w*sc)/2;
+  const ty = pad - bb.minY*sc + (H-pad*2-bb.h*sc)/2;
+
+  const colorFn = SCHEMES[modeVal];
+  const maxDepth = Math.max(...segs.map(s=>s.depth), 1);
+
+  // Glow pass
+  if (bgDark) {
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.filter = 'blur(3px)';
+    segs.forEach(s => {
+      ctx.strokeStyle = colorFn(s.depth);
+      ctx.lineWidth = Math.max(0.5,(4-s.depth*0.4)*s.scale*sc*2.2);
+      ctx.beginPath();
+      ctx.moveTo(s.x1*sc+tx, s.y1*sc+ty);
+      ctx.lineTo(s.x2*sc+tx, s.y2*sc+ty);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // Main segments
+  ctx.lineCap = 'round';
+  segs.forEach(s => {
+    const lw = Math.max(0.25,(3.5-s.depth*0.45)*s.scale*sc);
+    ctx.globalAlpha = bgDark ? Math.max(0.22,1-s.depth*0.10) : Math.max(0.18,1-s.depth*0.08);
+    ctx.strokeStyle = bgDark ? colorFn(s.depth) : '#1a0830';
+    ctx.lineWidth = bgDark ? lw : Math.max(0.18,lw*0.7);
+    ctx.beginPath();
+    ctx.moveTo(s.x1*sc+tx, s.y1*sc+ty);
+    ctx.lineTo(s.x2*sc+tx, s.y2*sc+ty);
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // Draw letter spheres
+  drawLetterSpheres(letters, tx, ty, sc);
+  
+  // Draw metaball nodes
+  drawMetaballNodes(nodes, segs, tx, ty, sc);
+
+  // Tip dots
+  const tips = new Map();
+  segs.forEach(s => {
+    const key = `${Math.round(s.x2*sc+tx)},${Math.round(s.y2*sc+ty)}`;
+    if (!tips.has(key) || tips.get(key).depth < s.depth)
+      tips.set(key, {x:s.x2*sc+tx, y:s.y2*sc+ty, depth:s.depth});
+  });
+  tips.forEach(n => {
+    if (n.depth >= maxDepth-1) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, bgDark?1.6:1.2, 0, Math.PI*2);
+      ctx.fillStyle = bgDark ? TIP_COLORS[modeVal] : '#2a0a4a';
+      ctx.globalAlpha = 0.65;
+      ctx.fill();
+    }
+  });
+  ctx.globalAlpha = 1;
+
+  // Info line
+  ctx.fillStyle = bgDark ? 'rgba(180,140,255,0.22)' : 'rgba(60,20,100,0.16)';
+  ctx.font = '9px Helvetica Neue';
+  ctx.textAlign = 'left';
+  ctx.fillText(
+    `L-System · axiom: "${axiom}" · gen ${genVal} · θ ${angVal}° · ${segs.length.toLocaleString()} segmentos · ${nodes.length} nodos · ${letters.length} letras`,
+    12, H-12
+  );
+}
+
+function frame() {
+  if (!needsRedraw) { requestAnimationFrame(frame); return; }
+  needsRedraw = false;
+  ctx.fillStyle = bgDark ? '#0b0a12' : '#f0efe9';
+  ctx.fillRect(0, 0, W, H);
+  drawLSystem();
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

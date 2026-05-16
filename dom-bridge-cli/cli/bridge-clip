@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# DOM Bridge Clipboard Capture
+# Usage: bridge-clip
+
+CLIP_CONTENT=$(wl-paste)
+
+if [ -z "$CLIP_CONTENT" ]; then
+    notify-send "DOM Bridge" "El portapapeles está vacío."
+    exit 1
+fi
+
+curl -s -X POST http://localhost:7070/capture \
+     -H "Content-Type: application/json" \
+     -d "{\"url\": \"Clipboard\", \"content\": $(echo "$CLIP_CONTENT" | jq -Rs .)}"

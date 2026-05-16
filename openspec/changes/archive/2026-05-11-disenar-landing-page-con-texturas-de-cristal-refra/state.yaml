@@ -1,0 +1,12 @@
+name: disenar-landing-page-con-texturas-de-cristal-refra
+created: 2026-05-11
+status: active
+phase: sdd-explore
+description: Diseñar landing page con texturas de cristal refractivo y efectos de luz interactivos
+
+artifacts:
+  exploration: exploration.md
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  verify: verify-report.md

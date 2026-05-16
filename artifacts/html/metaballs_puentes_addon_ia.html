@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Metaballs - Addon IA</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #7B6FD4;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: sans-serif;
+}
+canvas { display: block; width: 100%; cursor: pointer; }
+#controls {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 0 4px; font-size: 12px; color: #E0DCF5;
+  font-family: sans-serif;
+}
+#controls label { display: flex; align-items: center; gap: 6px; }
+#controls input[type=range] { width: 90px; }
+#tip {
+  font-size: 11px; color: #E0DCF5; font-family: sans-serif;
+  padding: 3px 0 0; min-height:16px;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="controls">
+<label>Umbral
+<input type="range" id="thresh" min="5" max="60" value="18" step="1">
+<span id="thresh-val">18</span>
+</label>
+<label>Radio
+<input type="range" id="radius" min="30" max="120" value="68" step="1">
+<span id="radius-val">68</span>
+</label>
+<label>Animar
+<input type="range" id="anim" min="0" max="1" value="1" step="1">
+<span id="anim-val">sí</span>
+</label>
+</div>
+<div id="tip">Ajusta el umbral — valores bajos (~12-20) forman los halos/anillos del póster</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 680, H = 820;
+canvas.width = W; canvas.height = H;
+
+const BG = '#7B6FD4';
+const BLOB = '#A89EE8';
+
+let threshold = 18;
+let baseRadius = 68;
+let animating = true;
+let t = 0;
+
+document.getElementById('thresh').addEventListener('input', e => {
+  threshold = parseInt(e.target.value);
+  document.getElementById('thresh-val').textContent = threshold;
+});
+document.getElementById('radius').addEventListener('input', e => {
+  baseRadius = parseInt(e.target.value);
+  document.getElementById('radius-val').textContent = baseRadius;
+});
+document.getElementById('anim').addEventListener('input', e => {
+  animating = parseInt(e.target.value) === 1;
+  document.getElementById('anim-val').textContent = animating ? 'sí' : 'no';
+});
+
+// Ball definitions — positions normalized [0,1]
+const ballDefs = [
+  // Top cluster — Addon letters
+  { word: 0, label: 'A', rx: 0.28, ry: 0.10, sz: 1.30, ph: 0.0 },
+  { word: 0, label: 'D', rx: 0.52, ry: 0.09, sz: 1.10, ph: 1.2 },
+  { word: 0, label: 'O', rx: 0.68, ry: 0.19, sz: 1.00, ph: 2.4 },
+  { word: 0, label: 'N', rx: 0.16, ry: 0.22, sz: 1.20, ph: 3.6 },
+  // Middle bridge balls — IA
+  { word: 1, label: 'I', rx: 0.42, ry: 0.33, sz: 0.60, ph: 0.6 },
+  { word: 1, label: 'A', rx: 0.58, ry: 0.37, sz: 0.65, ph: 1.8 },
+  // Middle-right — larger Enterprise balls
+  { word: 2, label: 'E', rx: 0.72, ry: 0.46, sz: 1.40, ph: 0.4 },
+  { word: 2, label: 'N', rx: 0.55, ry: 0.52, sz: 1.00, ph: 1.6 },
+  // Bottom cluster
+  { word: 2, label: 'T', rx: 0.30, ry: 0.60, sz: 1.20, ph: 2.8 },
+  { word: 2, label: 'R', rx: 0.14, ry: 0.70, sz: 1.05, ph: 0.2 },
+  { word: 2, label: 'P', rx: 0.45, ry: 0.74, sz: 1.10, ph: 1.4 },
+  { word: 2, label: 'S', rx: 0.66, ry: 0.78, sz: 0.95, ph: 2.6 },
+];
+
+const words = ['Addon', 'IA', 'Enterprise'];
+const CIRCULAR_TEXT = [
+  'Addon · Addon · Addon · Addon · ',
+  'IA · IA · IA · IA · IA · IA · IA · IA · ',
+  'Enterprise · Enterprise · Enterprise · ',
+];
+
+function getBalls() {
+  return ballDefs.map(d => {
+    const wx = animating ? Math.sin(t * 0.55 + d.ph) * 0.024 : 0;
+    const wy = animating ? Math.cos(t * 0.42 + d.ph + 0.9) * 0.020 : 0;
+    return {
+      ...d,
+      cx: (d.rx + wx) * W,
+      cy: (d.ry + wy) * H,
+      r: baseRadius * d.sz,
+    };
+  });
+}
+
+// Offscreen canvas for metaball rendering
+const off = document.createElement('canvas');
+off.width = W; off.height = H;
+const offCtx = off.getContext('2d');
+
+// Use a typed array + imageData for full-res metaball rendering
+const imgBuf = new Uint8ClampedArray(W * H * 4);
+
+function renderMetaballs(balls, iso) {
+  // Ring/halo effect: light purple rings on dark purple background
+  const br = 0xA8, bg_ = 0x9E, bb = 0xE8; // Light purple (the ring color)
+  const bgr = 0x7B, bgg = 0x6F, bgb = 0xD4; // Dark purple (background)
+
+  // Ring thickness factor - higher = thicker rings
+  const ringFactor = 1.6;
+  const maxIso = iso * ringFactor;
+
+  // Precompute ball data as flat arrays for speed
+  const n = balls.length;
+  const cx_ = new Float32Array(n), cy_ = new Float32Array(n), r2_ = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    cx_[i] = balls[i].cx; cy_[i] = balls[i].cy;
+    r2_[i] = balls[i].r * balls[i].r;
+  }
+
+  let p = 0;
+  for (let py = 0; py < H; py++) {
+    for (let px = 0; px < W; px++) {
+      let f = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = px - cx_[i], dy = py - cy_[i];
+        const d2 = dx*dx + dy*dy;
+        f += d2 < 0.5 ? 99999 : r2_[i] / d2;
+      }
+      // Ring/halo effect: draw only where f is in the [iso, maxIso] range
+      if (f >= iso && f <= maxIso) {
+        imgBuf[p] = br;
+        imgBuf[p+1] = bg_;
+        imgBuf[p+2] = bb;
+        imgBuf[p+3] = 255;
+      } else {
+        imgBuf[p] = bgr;
+        imgBuf[p+1] = bgg;
+        imgBuf[p+2] = bgb;
+        imgBuf[p+3] = 255;
+      }
+      p += 4;
+    }
+  }
+  const id = new ImageData(imgBuf, W, H);
+  offCtx.putImageData(id, 0, 0);
+}
+
+function drawCircularText(text, cx, cy, r, startAngle) {
+  const chars = [...text];
+  const step = (Math.PI * 2) / chars.length;
+  ctx.save();
+  ctx.font = '500 12px sans-serif';
+  ctx.fillStyle = '#4840A0';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  chars.forEach((ch, i) => {
+    const a = startAngle + i * step;
+    ctx.save();
+    ctx.translate(cx + r * Math.cos(a), cy + r * Math.sin(a));
+    ctx.rotate(a + Math.PI / 2);
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+function clusterCenter(balls, wi) {
+  const wb = balls.filter(b => b.word === wi);
+  const sumR = wb.reduce((s,b) => s + b.r, 0);
+  return {
+    cx: wb.reduce((s,b) => s + b.cx * b.r, 0) / sumR,
+    cy: wb.reduce((s,b) => s + b.cy * b.r, 0) / sumR,
+    maxR: Math.max(...wb.map(b => b.r)),
+  };
+}
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = W / rect.width;
+  const mx = (e.clientX - rect.left) * sx;
+  const my = (e.clientY - rect.top) * sx;
+  const balls = getBalls();
+  let best = null, bestF = 0;
+  balls.forEach(b => {
+    const dx=mx-b.cx, dy=my-b.cy, d2=dx*dx+dy*dy;
+    const f = d2<0.5 ? 9999 : b.r*b.r/d2;
+    if (f > bestF) { bestF = f; best = b; }
+  });
+  if (best) document.getElementById('tip').textContent =
+    '"' + best.label + '" · ' + words[best.word] + ' · campo: ' + bestF.toFixed(1) + ' · umbral actual: ' + threshold;
+});
+
+let lastT = 0;
+const TARGET_FPS = 20;
+const FRAME_MS = 1000 / TARGET_FPS;
+
+function drawFrame(ts) {
+  requestAnimationFrame(drawFrame);
+  if (ts - lastT < FRAME_MS) return;
+  lastT = ts;
+
+  if (animating) t += 0.022;
+
+  const balls = getBalls();
+  renderMetaballs(balls, threshold);
+
+  // Blit offscreen
+  ctx.drawImage(off, 0, 0);
+
+  // Circular text per word cluster
+  const ta = animating ? t * 0.12 : 0;
+  [0, 1, 2].forEach(wi => {
+    const { cx, cy, maxR } = clusterCenter(balls, wi);
+    if (maxR > 35) drawCircularText(CIRCULAR_TEXT[wi], cx, cy, maxR * 0.78, ta + wi);
+  });
+
+  // Brand label bottom
+  ctx.fillStyle = '#4840A0';
+  ctx.font = '500 18px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('Addon IA', W - 28, H - 24);
+  ctx.font = '400 13px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Enterprise · soluciones IA', 28, H - 24);
+}
+
+requestAnimationFrame(drawFrame);
+</script>
+</body>
+</html>

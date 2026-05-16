@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Addon.ai - Inteligencia Viva | iOS 26+ Liquid Glass Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --glass-blur: 40px;
+            --accent-cyan: #00f2fe;
+            --accent-purple: #a855f7;
+            --ios-spacing: 24px;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #000205;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* --- IOS 26+ LIQUID GLASS CORE (ADAPTED) --- */
+
+        /* .glassEffect() modifier */
+        .glass-effect {
+            backdrop-filter: blur(var(--glass-blur)) saturate(210%);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(210%);
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.02) 100%);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 
+                inset 0 1px 0 0 rgba(255,255,255,0.2),
+                0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* .interactive() behavior */
+        .interactive-glass {
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+        }
+        .interactive-glass:hover {
+            transform: scale(1.02) translateY(-5px);
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.4);
+            filter: brightness(1.2) saturate(240%);
+        }
+
+        /* GlassEffectContainer: Shared rendering for blending */
+        .glass-container {
+            display: flex;
+            gap: var(--ios-spacing);
+            filter: url(#ios-liquid-merge); /* Simulates shapes beginning to blend */
+        }
+
+        /* Morphing transition simulation */
+        .morph-view {
+            view-transition-name: glass-morph;
+        }
+
+        /* --- BRAND ASSETS & ART --- */
+
+        .logo-main { height: 48px; filter: drop-shadow(0 0 12px rgba(0,242,254,0.4)); }
+        
+        .logo-refracted {
+            filter: url(#liquid-glass-refraction);
+            opacity: 0.1;
+            pointer-events: none;
+            position: absolute;
+        }
+
+        /* Iridescent Typography */
+        .iridescent-text {
+            background: linear-gradient(90deg, #00f2fe 0%, #4facfe 33%, #a855f7 66%, #00f2fe 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: iridescent-move 8s linear infinite;
+        }
+
+        @keyframes iridescent-move {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        /* Organic Background Blobs */
+        @keyframes blob-float {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(150px, -200px) scale(1.4); }
+            66% { transform: translate(-100px, 150px) scale(0.8); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        .blob {
+            position: absolute;
+            width: 800px;
+            height: 800px;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.3;
+            animation: blob-float 40s infinite ease-in-out;
+            z-index: -10;
+        }
+
+        /* backgroundExtensionEffect() simulation */
+        .bg-extension {
+            position: absolute;
+            inset: -100px;
+            background-image: url('ADDONAI/addonai.png');
+            background-size: cover;
+            background-position: center;
+            filter: blur(60px) saturate(200%);
+            opacity: 0.15;
+            z-index: -5;
+        }
+
+    </style>
+</head>
+<body class="selection:bg-cyan-500/30">
+    <!-- SVG FILTERS (LIQUID GLASS ENGINE) -->
+    <svg style="position: absolute; width: 0; height: 0;">
+        <defs>
+            <!-- Standard Refraction -->
+            <filter id="liquid-glass-refraction">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+                <feDisplacementMap in="SourceGraphic" in2="blur" scale="40" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <!-- Gooey Merge for GlassEffectContainer -->
+            <filter id="ios-liquid-merge">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="15" result="blur" />
+                <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 25 -10" result="goo" />
+                <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- BACKGROUND ATMOSPHERE -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none -z-20">
+        <div class="blob bg-cyan-500 top-[-20%] left-[-20%]"></div>
+        <div class="blob bg-purple-600 bottom-[-20%] right-[-10%]" style="animation-delay: -10s;"></div>
+        <div class="blob bg-blue-500 top-[30%] left-[40%]" style="animation-delay: -20s;"></div>
+        <div class="bg-extension"></div>
+    </div>
+
+    <!-- GLOBAL NOISE -->
+    <div class="fixed inset-0 pointer-events-none -z-10 opacity-[0.03] bg-[url('https://grainy-gradients.vercel.app/noise.svg')]"></div>
+
+    <!-- NAVIGATION (MODERN GLASS BAR) -->
+    <header class="fixed top-0 left-0 right-0 z-50 p-8">
+        <div class="container mx-auto flex justify-center">
+            <nav class="glass-effect px-10 py-5 rounded-full flex items-center gap-12 border-white/20">
+                <img src="ADDONAI/Logo_horizontal_principal_AOIA001.png" alt="Addon.ai" class="h-8">
+                <div class="hidden lg:flex items-center gap-10">
+                    <a href="#solucion" class="text-xs font-black uppercase tracking-[0.4em] text-white/60 hover:text-cyan-400 transition-all">Solución</a>
+                    <a href="#servicios" class="text-xs font-black uppercase tracking-[0.4em] text-white/60 hover:text-cyan-400 transition-all">Ecosistema</a>
+                    <a href="#planes" class="text-xs font-black uppercase tracking-[0.4em] text-white/60 hover:text-cyan-400 transition-all">Planes</a>
+                </div>
+                <a href="#contacto" class="bg-white text-gray-950 px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-cyan-400 transition-all">Diagnóstico</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- HERO (CRYSTALLINE & ORGANIC) -->
+        <section class="min-h-screen flex items-center px-8 relative overflow-hidden">
+            <!-- LOGO CUADRADO REFRACCIONADO -->
+            <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="logo-refracted w-[1200px] -right-96 top-0 rotate-[15deg]">
+            
+            <div class="container mx-auto grid lg:grid-cols-2 gap-20 items-center">
+                <div class="space-y-10 relative z-10">
+                    <div class="glass-effect inline-block px-6 py-2 rounded-full border-cyan-500/40">
+                        <span class="text-[10px] font-black uppercase tracking-[0.5em] text-cyan-400">iOS 26 Liquid Glass Edition</span>
+                    </div>
+                    <h1 class="text-7xl lg:text-[11rem] font-black leading-[0.8] tracking-tighter">
+                        EL PUENTE <br>
+                        <span class="iridescent-text">HACIA LA</span> <br>
+                        EFICIENCIA
+                    </h1>
+                    <p class="text-2xl text-white/40 max-w-xl font-bold leading-relaxed italic">
+                        "Diseñamos ecosistemas vivos donde la arquitectura robusta se encuentra con la inteligencia cristalina."
+                    </p>
+                    <div class="flex flex-wrap gap-6 pt-10">
+                        <button class="bg-cyan-500 text-gray-950 px-14 py-6 rounded-[2.5rem] font-black text-xl hover:scale-105 transition-all shadow-[0_0_60px_rgba(0,242,254,0.3)]">
+                            Iniciar Transformación
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ARTISTIC BRAND ASSET (ADDONAI.PNG IN GLASS) -->
+                <div class="relative">
+                    <div class="glass-effect p-2 rounded-[5rem] border-white/30 shadow-2xl overflow-hidden liquid-refraction">
+                        <div class="absolute inset-0 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 mix-blend-overlay"></div>
+                        <img src="ADDONAI/addonai.png" alt="Addon.ai Art" class="w-full rounded-[4.8rem] opacity-90 grayscale-[0.2] hover:grayscale-0 transition-all duration-1000 scale-105 hover:scale-100">
+                    </div>
+                    <!-- FLOAT LOGO -->
+                    <div class="absolute -top-12 -left-12 w-48 h-48 glass-effect rounded-[4rem] flex items-center justify-center p-10 border-white/40 shadow-2xl interactive-glass">
+                        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="w-full animate-pulse">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SOLUCIÓN (GLASSEFFECTCONTAINER DEMO) -->
+        <section id="solucion" class="py-40 px-8">
+            <div class="container mx-auto">
+                <div class="max-w-4xl mb-24">
+                    <h2 class="text-xs font-black text-purple-500 uppercase tracking-[0.6em] mb-6">Nuestra Propuesta</h2>
+                    <h3 class="text-6xl lg:text-9xl font-black tracking-tighter leading-none">ARQUITECTURA <br> <span class="text-white/20">VIVA & ESCALABLE</span></h3>
+                </div>
+
+                <!-- GlassEffectContainer Simulation -->
+                <div class="glass-container">
+                    <div class="glass-effect interactive-glass p-16 rounded-[4rem] flex-1 border-white/10">
+                        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="h-16 mb-10 opacity-60">
+                        <h4 class="text-4xl font-black mb-6">Expert Code Roadmap</h4>
+                        <p class="text-white/40 text-lg leading-relaxed">Diagnóstico profundo y plan de acción de 90 días para modernizar su núcleo tecnológico.</p>
+                        <div class="mt-12 text-xs font-black tracking-widest text-cyan-400">2 SEMANAS DELIVERY</div>
+                    </div>
+                    <div class="glass-effect interactive-glass p-16 rounded-[4rem] flex-1 border-white/10 mt-20">
+                        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="h-16 mb-10 opacity-60">
+                        <h4 class="text-4xl font-black mb-6">Product Expert Review</h4>
+                        <p class="text-white/40 text-lg leading-relaxed">Identificación inmediata de mejoras críticas de salud en su ecosistema digital actual.</p>
+                        <div class="mt-12 text-xs font-black tracking-widest text-purple-400">INMEDIATO</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SERVICIOS (TINTED GLASS) -->
+        <section id="servicios" class="py-40 px-8 relative overflow-hidden">
+             <!-- LOGO DE FONDO -->
+             <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="logo-refracted w-[800px] -left-64 bottom-0 rotate-[-120deg]">
+            
+            <div class="container mx-auto">
+                <div class="grid lg:grid-cols-4 gap-8">
+                    <!-- .glassEffect(.regular.tint(.cyan)) -->
+                    <div class="glass-effect interactive-glass p-12 rounded-[3.5rem] border-cyan-500/20 bg-cyan-500/5">
+                        <h5 class="text-xs font-black uppercase tracking-widest text-cyan-400 mb-10">Discovery</h5>
+                        <h4 class="text-3xl font-black mb-6">Consultoría Estratégica</h4>
+                        <p class="text-white/40 text-sm leading-relaxed">Arquitectura de referencia y hoja de ruta de transformación digital.</p>
+                    </div>
+                    <!-- .glassEffect(.regular.tint(.purple)) -->
+                    <div class="glass-effect interactive-glass p-12 rounded-[3.5rem] border-purple-500/20 bg-purple-500/5 lg:mt-10">
+                        <h5 class="text-xs font-black uppercase tracking-widest text-purple-400 mb-10">Build</h5>
+                        <h4 class="text-3xl font-black mb-6">Desarrollo a Medida</h4>
+                        <p class="text-white/40 text-sm leading-relaxed">Microservicios, APIs y agentes de IA de grado empresarial.</p>
+                    </div>
+                    <!-- .glassEffect(.regular.tint(.blue)) -->
+                    <div class="glass-effect interactive-glass p-12 rounded-[3.5rem] border-blue-500/20 bg-blue-500/5 lg:mt-20">
+                        <h5 class="text-xs font-black uppercase tracking-widest text-blue-400 mb-10">Analyze</h5>
+                        <h4 class="text-3xl font-black mb-6">Data & Analytics</h4>
+                        <p class="text-white/40 text-sm leading-relaxed">Pipelines de alto flujo, lakehouse y modelos predictivos.</p>
+                    </div>
+                    <!-- .glassEffect(.regular.tint(.indigo)) -->
+                    <div class="glass-effect interactive-glass p-12 rounded-[3.5rem] border-indigo-500/20 bg-indigo-500/5 lg:mt-30">
+                        <h5 class="text-xs font-black uppercase tracking-widest text-indigo-400 mb-10">Operate</h5>
+                        <h4 class="text-3xl font-black mb-6">Managed Services</h4>
+                        <p class="text-white/40 text-sm leading-relaxed">Monitoreo 24/7 y mantenimiento proactivo de infraestructura cloud.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER (LOGOS FINALES) -->
+        <footer id="contacto" class="py-40 px-8 relative">
+            <div class="container mx-auto text-center">
+                <div class="glass-effect p-24 rounded-[6rem] border-white/10 relative overflow-hidden">
+                    <!-- Textura Macro de Fondo del repo -->
+                    <div class="absolute inset-0 opacity-[0.08] pointer-events-none">
+                        <img src="ADDONAI/addonai.png" alt="" class="w-full h-full object-cover">
+                    </div>
+                    
+                    <div class="relative z-10">
+                        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="h-20 mx-auto mb-16 liquid-refraction">
+                        <h2 class="text-7xl lg:text-[11rem] font-black tracking-tighter leading-none mb-12">NACE <br> <span class="iridescent-text">EL ROI.</span></h2>
+                        <a href="mailto:jiliar.silgado@gmail.com" class="text-4xl lg:text-7xl font-black hover:text-cyan-400 transition-all underline decoration-cyan-500/30 decoration-[12px] underline-offset-[16px]">jiliar.silgado@gmail.com</a>
+                        
+                        <div class="mt-24 flex flex-wrap justify-center gap-12 text-[10px] font-black tracking-[0.5em] text-white/20 uppercase">
+                            <a href="#" class="hover:text-white transition-colors">LinkedIn</a>
+                            <a href="#" class="hover:text-white transition-colors">GitHub</a>
+                            <a href="#" class="hover:text-white transition-colors">Cartagena</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-20 flex flex-col md:flex-row items-center justify-between gap-10 opacity-30">
+                    <div class="flex items-center gap-6">
+                        <img src="ADDONAI/Logo_horizontal_principal_AOIA001.png" alt="" class="h-6">
+                        <div class="h-4 w-[1px] bg-white"></div>
+                        <p class="text-[10px] font-black uppercase tracking-widest">Enterprise Architecture</p>
+                    </div>
+                    <p class="text-[10px] font-black text-white/40 uppercase tracking-[0.4em]">&copy; 2026 Addon.ai Enterprise.</p>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        // Smooth Cursor Interaction for iOS 26+ Vibe
+        document.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 40;
+            const y = (e.clientY / window.innerHeight - 0.5) * 40;
+            
+            const refracted = document.querySelectorAll('.logo-refracted');
+            refracted.forEach((el, i) => {
+                el.style.transform = `translate(${x * (i+1)}px, ${y * (i+1)}px) rotate(${15 + x/10}deg)`;
+            });
+
+            // Parallax Blobs
+            const blobs = document.querySelectorAll('.blob');
+            blobs.forEach((blob, i) => {
+                const speed = (i + 1) * 20;
+                blob.style.transform = `translate(${x * speed / 10}px, ${y * speed / 10}px)`;
+            });
+        });
+
+        // Intersection Observer for Glass Appearance
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = "1";
+                    entry.target.style.transform = "translateY(0) scale(1)";
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.glass-effect').forEach(el => {
+            el.style.opacity = "0";
+            el.style.transform = "translateY(50px) scale(0.98)";
+            el.style.transition = "all 1.2s cubic-bezier(0.16, 1, 0.3, 1)";
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>

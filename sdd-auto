@@ -1,0 +1,138 @@
+#!/bin/bash
+
+# sdd-auto: Bootstraps an SDD change and prints a structured agent prompt.
+# Usage: ./sdd-auto "Descripción del cambio"
+# Example: ./sdd-auto "Rediseñar sistema de autenticación con OAuth"
+
+set -euo pipefail
+
+# ─────────────────────────────────────────────
+# 1. VALIDACIÓN DE ARGUMENTOS
+# ─────────────────────────────────────────────
+if [ -z "${1:-}" ]; then
+  echo "Uso: ./sdd-auto \"Descripción del cambio\""
+  echo "Ejemplo: ./sdd-auto \"Rediseñar sistema de autenticación\""
+  exit 1
+fi
+
+PROMPT="$1"
+
+# ─────────────────────────────────────────────
+# 2. CARGAR ENTORNO
+# ─────────────────────────────────────────────
+if [ -f .env ]; then
+  set -a
+  source .env
+  set +a
+else
+  echo "⚠️  Advertencia: .env no encontrado. Asegúrate de que las API keys estén disponibles."
+fi
+
+# ─────────────────────────────────────────────
+# 3. VALIDAR ENTORNO SDD
+# ─────────────────────────────────────────────
+if [ ! -f openspec/config.yaml ]; then
+  echo "❌ openspec/config.yaml no encontrado."
+  echo "   Ejecuta primero: sdd-init (inicializa el contexto SDD del proyecto)"
+  exit 1
+fi
+
+# ─────────────────────────────────────────────
+# 4. GENERAR SLUG DEL CHANGE
+# ─────────────────────────────────────────────
+# Convierte el prompt a kebab-case: minúsculas, sin acentos simples, espacios → guiones
+CHANGE_SLUG=$(echo "$PROMPT" \
+  | tr '[:upper:]' '[:lower:]' \
+  | tr ' ' '-' \
+  | iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null \
+  | sed 's/[^a-z0-9-]//g' \
+  | sed 's/--*/-/g' \
+  | sed 's/^-//;s/-$//' \
+  | cut -c1-50)
+
+CHANGE_DIR="openspec/changes/${CHANGE_SLUG}"
+TODAY=$(date +%Y-%m-%d)
+
+# ─────────────────────────────────────────────
+# 5. SCAFFOLDING DEL CHANGE
+# ─────────────────────────────────────────────
+if [ -d "$CHANGE_DIR" ]; then
+  echo "♻️  Change existente detectado: ${CHANGE_DIR}"
+  CURRENT_PHASE=$(grep 'phase:' "${CHANGE_DIR}/state.yaml" 2>/dev/null | awk '{print $2}' || echo "unknown")
+  echo "   Fase actual: ${CURRENT_PHASE}"
+  echo "   Continuando desde donde se dejó..."
+else
+  echo "🆕 Creando nuevo change: ${CHANGE_SLUG}"
+  mkdir -p "${CHANGE_DIR}/specs"
+
+  cat > "${CHANGE_DIR}/state.yaml" << EOF
+name: ${CHANGE_SLUG}
+created: ${TODAY}
+status: active
+phase: sdd-explore
+description: ${PROMPT}
+
+artifacts:
+  exploration: exploration.md
+  proposal: proposal.md
+  design: design.md
+  tasks: tasks.md
+  verify: verify-report.md
+EOF
+
+  echo "✅ Estructura creada en ${CHANGE_DIR}/"
+  CURRENT_PHASE="sdd-explore"
+fi
+
+# ─────────────────────────────────────────────
+# 6. LEER CONTEXTO DEL PROYECTO
+# ─────────────────────────────────────────────
+STACK_CONTEXT=$(grep -A 20 '^context:' openspec/config.yaml 2>/dev/null | head -10 | sed 's/^  //' || echo "Ver openspec/config.yaml")
+ACTIVE_SKILLS=$(ls .agents/skills/ 2>/dev/null | grep -v '_shared' | tr '\n' ', ' | sed 's/,$//')
+
+# ─────────────────────────────────────────────
+# 7. IMPRIMIR PROMPT ESTRUCTURADO PARA EL AGENTE
+# ─────────────────────────────────────────────
+echo ""
+echo "════════════════════════════════════════════════════════════════"
+echo "  🚀 SDD AUTO — PROMPT LISTO PARA EL AGENTE"
+echo "════════════════════════════════════════════════════════════════"
+echo ""
+cat << AGENT_PROMPT
+## SDD Change Request
+
+**Change:** \`${CHANGE_SLUG}\`
+**Intent:** ${PROMPT}
+**Phase to execute:** \`${CURRENT_PHASE}\`
+**Change directory:** \`${CHANGE_DIR}/\`
+**Date:** ${TODAY}
+
+## Project Context
+
+\`\`\`
+${STACK_CONTEXT}
+\`\`\`
+
+## Available Skills
+
+${ACTIVE_SKILLS}
+
+## Instructions for Agent
+
+1. Load \`docs/AGENTS.md\` to identify relevant skills for this change
+2. Load \`openspec/config.yaml\` for project-specific SDD rules
+3. Execute phase \`${CURRENT_PHASE}\` following the corresponding SKILL.md
+4. Write artifacts to \`${CHANGE_DIR}/\`
+5. Update \`${CHANGE_DIR}/state.yaml\` with the new phase on completion
+
+## SDD Pipeline Reference
+
+sdd-explore → sdd-propose → sdd-spec → sdd-design → sdd-tasks → sdd-apply → sdd-verify → sdd-archive
+
+AGENT_PROMPT
+
+echo "════════════════════════════════════════════════════════════════"
+echo ""
+echo "📋 Copia el bloque de arriba y pégalo al agente para iniciar el flujo."
+echo "📁 Change en: ${CHANGE_DIR}/"
+echo ""

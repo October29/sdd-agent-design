@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoTokyo Writer ALPHA</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.2/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.460.0/umd/lucide.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&family=Orbitron:wght@700&family=Rajdhani:wght@600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cyber-bg': 'var(--bg-color)',
+                        'cyber-surface': 'var(--surface-color)',
+                        'cyber-accent': 'var(--accent-color)',
+                        'cyber-text': 'var(--text-color)',
+                        'cyber-text-dim': 'var(--text-dim-color)',
+                    },
+                    fontFamily: {
+                        display: ['Orbitron', 'sans-serif'],
+                        headline: ['Rajdhani', 'sans-serif'],
+                        body: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --surface-color: #0a0a0c;
+            --accent-color: #00f3ff;
+            --accent-glow: rgba(0, 243, 255, 0.4);
+            --text-color: #e0e0e0;
+            --text-dim-color: #a0a0a0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            transition: background-color 0.5s ease;
+        }
+
+        .glass {
+            background: rgba(10, 10, 12, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .neon-glow {
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        /* Focus Mode Overrides */
+        .focus-active .hide-on-focus {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+        }
+
+        .focus-active .editor-container {
+            padding-top: 5vh;
+        }
+
+        /* Layered Editor Styles */
+        .editor-layers {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .editor-input, .editor-display {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.125rem;
+            line-height: 1.8;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            min-height: 100%;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .editor-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: transparent;
+            color: transparent;
+            caret-color: var(--accent-color);
+            border: none;
+            outline: none;
+            resize: none;
+            z-index: 10;
+        }
+
+        .editor-display {
+            position: relative;
+            z-index: 5;
+            color: rgba(224, 224, 224, 0.9);
+            pointer-events: none;
+        }
+
+        .md-bold { font-weight: 700; color: #fff; }
+        .md-italic { font-style: italic; color: var(--text-color); }
+        .md-link { color: var(--accent-color); text-decoration: underline; pointer-events: auto; cursor: pointer; }
+        .md-wikilink { color: var(--accent-color); text-shadow: 0 0 5px var(--accent-glow); font-weight: 600; }
+        
+        .media-box {
+            margin: 1.5rem 0;
+            border-left: 3px solid var(--accent-color);
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="selection:bg-cyber-accent selection:text-black">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        const PALETTES = {
+            cyan: { accent: '#00f3ff', glow: 'rgba(0, 243, 255, 0.4)', bg: '#050505' },
+            matrix: { accent: '#00ff41', glow: 'rgba(0, 255, 65, 0.4)', bg: '#020d04' },
+            red: { accent: '#ff0055', glow: 'rgba(255, 0, 85, 0.4)', bg: '#0d0205' },
+            amber: { accent: '#ffb800', glow: 'rgba(255, 184, 0, 0.4)', bg: '#0d0902' }
+        };
+
+        const NeoTokyoWriter = () => {
+            const [content, setContent] = useState(localStorage.getItem('nt_alpha_draft') || '');
+            const [title, setTitle] = useState(localStorage.getItem('nt_alpha_title') || 'UNTITLED TRANSMISSION');
+            const [theme, setTheme] = useState(localStorage.getItem('nt_alpha_theme') || 'cyan');
+            const [isFocus, setIsFocus] = useState(false);
+            const [saveStatus, setSaveStatus] = useState('READY');
+            
+            const inputRef = useRef(null);
+            const displayRef = useRef(null);
+
+            // Sync Theme to CSS Variables
+            useEffect(() => {
+                const root = document.documentElement;
+                const p = PALETTES[theme];
+                root.style.setProperty('--accent-color', p.accent);
+                root.style.setProperty('--accent-glow', p.glow);
+                root.style.setProperty('--bg-color', p.bg);
+                localStorage.setItem('nt_alpha_theme', theme);
+            }, [theme]);
+
+            // Autosave
+            useEffect(() => {
+                const timer = setTimeout(() => {
+                    setSaveStatus('UPLOADING...');
+                    localStorage.setItem('nt_alpha_draft', content);
+                    localStorage.setItem('nt_alpha_title', title);
+                    setTimeout(() => setSaveStatus('SYNCED'), 800);
+                }, 1500);
+                return () => clearTimeout(timer);
+            }, [content, title]);
+
+            const handleScroll = (e) => {
+                if (displayRef.current) {
+                    displayRef.current.scrollTop = e.target.scrollTop;
+                }
+            };
+
+            // Markdown-Lite Parser
+            const parsedContent = useMemo(() => {
+                const lines = content.split('\n');
+                return lines.map((line, idx) => {
+                    if (!line) return <div key={idx} className="h-6" />;
+
+                    // Images/GIFs: ![alt](url)
+                    const mediaMatch = line.match(/^!\[(.*?)\]\((.*?)\)$/);
+                    if (mediaMatch) {
+                        return (
+                            <div key={idx} className="media-box">
+                                <img src={mediaMatch[2]} alt={mediaMatch[1]} className="max-h-80 rounded shadow-lg border border-white/5" />
+                                <div className="text-[10px] font-mono mt-1 opacity-40 uppercase tracking-tighter">
+                                    IMG_SRC: {mediaMatch[2].substring(0, 30)}...
+                                </div>
+                            </div>
+                        );
+                    }
+
+                    // Rich Text Processing
+                    let elements = [line];
+
+                    // Bold: **text**
+                    elements = elements.flatMap(el => typeof el !== 'string' ? el : el.split(/(\*\*.*?\*\*)/g).map((part, i) => 
+                        part.startsWith('**') ? <strong key={i} className="md-bold">{part.slice(2, -2)}</strong> : part
+                    ));
+
+                    // Italic: *text*
+                    elements = elements.flatMap(el => typeof el !== 'string' ? el : el.split(/(\*.*?\*)/g).map((part, i) => 
+                        part.startsWith('*') ? <em key={i} className="md-italic">{part.slice(1, -1)}</em> : part
+                    ));
+
+                    // Wikilinks: [[text]]
+                    elements = elements.flatMap(el => typeof el !== 'string' ? el : el.split(/(\[\[.*?\]\])/g).map((part, i) => 
+                        part.startsWith('[[') ? <span key={i} className="md-wikilink">{part}</span> : part
+                    ));
+
+                    // Links: [text](url)
+                    elements = elements.flatMap(el => typeof el !== 'string' ? el : el.split(/(\[.*?\]\(.*?\))/g).map((part, i) => {
+                        const m = part.match(/\[(.*?)\]\((.*?)\)/);
+                        return m ? <a key={i} href={m[2]} className="md-link" target="_blank">{m[1]}</a> : part;
+                    }));
+
+                    return <div key={idx} className="min-h-[1.8em]">{elements}</div>;
+                });
+            }, [content]);
+
+            const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
+
+            return (
+                <div className={`h-screen w-screen flex flex-col transition-all duration-700 ${isFocus ? 'focus-active' : ''}`}>
+                    {/* Header */}
+                    <header className="h-14 flex items-center justify-between px-6 border-b border-white/5 glass z-50 transition-all hide-on-focus">
+                        <div className="flex items-center gap-3">
+                            <div className="w-2 h-6 bg-cyber-accent neon-glow"></div>
+                            <h1 className="font-display text-sm tracking-[0.2em] neon-text uppercase">NeoTokyo <span className="text-white">Alpha</span></h1>
+                        </div>
+
+                        <div className="flex items-center gap-8">
+                            {/* Theme Selector */}
+                            <div className="flex gap-2 bg-black/40 p-1 rounded border border-white/5">
+                                {Object.keys(PALETTES).map(p => (
+                                    <button 
+                                        key={p}
+                                        onClick={() => setTheme(p)}
+                                        className={`w-4 h-4 rounded-full border border-white/20 transition-transform hover:scale-125 ${theme === p ? 'scale-110 border-white shadow-sm' : ''}`}
+                                        style={{ backgroundColor: PALETTES[p].accent }}
+                                    />
+                                ))}
+                            </div>
+                            
+                            <div className="text-[10px] font-mono text-cyber-text-dim flex items-center gap-2">
+                                <span className={`w-1.5 h-1.2 rounded-full ${saveStatus === 'UPLOADING...' ? 'bg-cyber-accent animate-pulse' : 'bg-green-500/40'}`}></span>
+                                {saveStatus}
+                            </div>
+
+                            <button 
+                                onClick={() => setIsFocus(true)}
+                                className="px-3 py-1 text-[10px] font-mono border border-cyber-accent/30 hover:bg-cyber-accent/10 rounded transition-all uppercase tracking-widest"
+                            >
+                                Enter_Focus
+                            </button>
+                        </div>
+                    </header>
+
+                    <main className="flex-1 flex relative overflow-hidden">
+                        {/* Focus Exit Button */}
+                        {isFocus && (
+                            <button 
+                                onClick={() => setIsFocus(false)}
+                                className="absolute top-6 left-1/2 -translate-x-1/2 z-50 text-[10px] font-mono text-cyber-text-dim hover:text-cyber-accent transition-colors uppercase tracking-[0.3em] opacity-10 hover:opacity-100"
+                            >
+                                [ ESC_FOCUS ]
+                            </button>
+                        )}
+
+                        <div className="flex-1 overflow-y-auto scrollbar-hide editor-container transition-all duration-1000">
+                            <div className="max-w-3xl mx-auto w-full px-12 py-20 min-h-full flex flex-col">
+                                <input 
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    className="bg-transparent border-none outline-none font-headline text-5xl mb-12 text-cyber-accent placeholder:opacity-10 focus:neon-text transition-all uppercase tracking-tight"
+                                    placeholder="TRANSMISSION_ID..."
+                                />
+
+                                <div className="flex-1 editor-layers">
+                                    <div ref={displayRef} className="editor-display scrollbar-hide">
+                                        {parsedContent}
+                                    </div>
+                                    <textarea 
+                                        ref={inputRef}
+                                        value={content}
+                                        onChange={(e) => setContent(e.target.value)}
+                                        onScroll={handleScroll}
+                                        spellCheck="false"
+                                        className="editor-input scrollbar-hide"
+                                        placeholder="Begin neural link..."
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Word Counter */}
+                        <div className={`fixed bottom-8 right-10 font-mono text-[10px] tracking-[0.2em] transition-opacity duration-1000 ${isFocus ? 'opacity-30' : 'opacity-60'}`}>
+                            {wordCount} WORDS // NODE_{theme.toUpperCase()}
+                        </div>
+                    </main>
+
+                    {/* Toolbar */}
+                    {!isFocus && (
+                        <footer className="h-10 border-t border-white/5 glass flex items-center justify-center gap-10 hide-on-focus">
+                            <button onClick={() => setContent(c => c + "**BOLD**")} className="text-[10px] font-mono hover:text-cyber-accent transition-colors">[B]</button>
+                            <button onClick={() => setContent(c => c + "*ITALIC*")} className="text-[10px] font-mono hover:text-cyber-accent transition-colors">[I]</button>
+                            <button onClick={() => setContent(c => c + "[[LINK]]")} className="text-[10px] font-mono hover:text-cyber-accent transition-colors">[WIKI]</button>
+                            <button onClick={() => {
+                                const url = prompt("IMG URL:");
+                                if(url) setContent(c => c + `\n![media](${url})\n`);
+                            }} className="text-[10px] font-mono hover:text-cyber-accent transition-colors">[MEDIA]</button>
+                        </footer>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<NeoTokyoWriter />);
+        
+        setTimeout(() => lucide.createIcons(), 500);
+    </script>
+</body>
+</html>

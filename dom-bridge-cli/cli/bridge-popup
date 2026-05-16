@@ -1,0 +1,23 @@
+#!/bin/bash
+
+# DOM Bridge Pop-up Viewer
+# Usage: bridge-popup <file_path>
+
+FILE="$1"
+
+if [ ! -f "$FILE" ]; then
+    echo "Error: File not found: $FILE"
+    exit 1
+fi
+
+# Detect renderer (glow preferred for markdown)
+RENDERER="cat"
+if command -v glow &> /dev/null; then
+    RENDERER="glow"
+fi
+
+# Launch Alacritty as a floating window
+# Using bash -c to handle the renderer and the wait key
+alacritty --class dom-bridge-pop \
+          -T "DOM Bridge IA Response" \
+          -e bash -c "$RENDERER '$FILE'; echo; echo '---------------------------------------'; read -n 1 -s -r -p 'Presiona cualquier tecla para cerrar...'"

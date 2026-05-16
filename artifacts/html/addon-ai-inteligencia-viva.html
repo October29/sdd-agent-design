@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Addon AI Enterprise - Inteligencia Viva</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1) rotate(0deg); }
+            33% { transform: translate(30px, -50px) scale(1.1) rotate(120deg); }
+            66% { transform: translate(-20px, 20px) scale(0.9) rotate(240deg); }
+            100% { transform: translate(0px, 0px) scale(1) rotate(360deg); }
+        }
+        .animate-blob {
+            animation: blob 20s infinite ease-in-out;
+            filter: url(#liquid-glass-refraction) blur(40px);
+        }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-4000 { animation-delay: 4s; }
+
+        /* Liquid glass con refracción */
+        .glass {
+            backdrop-filter: blur(28px) saturate(220%);
+            -webkit-backdrop-filter: blur(28px) saturate(220%);
+            background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.12) 100%);
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: 
+                inset 0 1px 0 0 rgba(255,255,255,0.15),
+                0 12px 40px 0 rgba(31, 38, 135, 0.25),
+                inset 0 -1px 0 0 rgba(255,255,255,0.05);
+            position: relative;
+            filter: url(#liquid-glass-refraction);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .glass:hover {
+            box-shadow: 
+                inset 0 1px 0 0 rgba(255,255,255,0.2),
+                0 16px 48px 0 rgba(31, 38, 135, 0.35),
+                inset 0 -1px 0 0 rgba(255,255,255,0.1);
+        }
+        /* Ruido de textura para cristal real */
+        .glass::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            border-radius: inherit;
+        }
+        /* Overlay de refracción de luz */
+        .glass::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            border-radius: inherit;
+        }
+
+        .iridescent-text {
+            background: linear-gradient(90deg, #00f2fe 0%, #4facfe 50%, #a855f7 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% 100%;
+            animation: iridescent 4s infinite linear;
+        }
+        @keyframes iridescent {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .organic-blob {
+            border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+        }
+
+        /* Textura de ruido global */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: -5;
+        }
+
+        /* Logo negro para contraste en header/footer claros */
+        .logo-contrast { height: 2.5rem; filter: drop-shadow(0 0 8px rgba(0,0,0,0.1)); }
+        .logo-decorative { 
+            position: absolute; 
+            opacity: 0.08; 
+            z-index: -1; 
+            pointer-events: none;
+            filter: url(#liquid-glass-refraction);
+        }
+
+        /* Layout asimétrico */
+        .asymmetric-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 4rem;
+            align-items: center;
+        }
+        .asymmetric-grid-reverse {
+            grid-template-columns: 1.2fr 1fr;
+        }
+        @media (max-width: 768px) {
+            .asymmetric-grid, .asymmetric-grid-reverse {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen overflow-x-hidden">
+    <!-- Filtro SVG para refracción de cristal líquido -->
+    <svg style="position: absolute; width: 0; height: 0; overflow: hidden;">
+        <defs>
+            <filter id="liquid-glass-refraction" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur" />
+                <feDisplacementMap in="SourceGraphic" in2="blur" scale="12" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- Organic Background Blobs con refracción -->
+    <div class="fixed inset-0 overflow-hidden -z-10">
+        <div class="organic-blob absolute -top-48 -left-48 w-112 h-112 bg-cyan-500/20 animate-blob"></div>
+        <div class="organic-blob absolute -top-48 -right-48 w-112 h-112 bg-purple-500/20 animate-blob animation-delay-2000"></div>
+        <div class="organic-blob absolute -bottom-48 left-1/2 w-112 h-112 bg-blue-500/20 animate-blob animation-delay-4000"></div>
+    </div>
+
+    <!-- Header con logo negro para contraste -->
+    <header class="fixed top-0 left-0 right-0 z-50 glass">
+        <div class="container mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <img src="ADDONAI/Logo_horizontal_negro_AOIA001.png" alt="Addon AI Logo" class="logo-contrast">
+                <span class="text-xl font-bold iridescent-text">Enterprise</span>
+            </div>
+            <nav class="hidden md:flex space-x-8">
+                <a href="#desafios" class="hover:text-cyan-400 transition text-gray-800 font-medium">Desafíos</a>
+                <a href="#pilares" class="hover:text-cyan-400 transition text-gray-800 font-medium">Pilares</a>
+                <a href="#servicios" class="hover:text-cyan-400 transition text-gray-800 font-medium">Servicios</a>
+                <a href="#sectores" class="hover:text-cyan-400 transition text-gray-800 font-medium">Sectores</a>
+                <a href="#planes" class="hover:text-cyan-400 transition text-gray-800 font-medium">Planes</a>
+                <a href="#contacto" class="hover:text-cyan-400 transition text-gray-800 font-medium">Contacto</a>
+            </nav>
+            <button class="bg-cyan-500 hover:bg-cyan-600 text-white px-6 py-2 rounded-full transition shadow-lg shadow-cyan-500/20">Contáctanos</button>
+        </div>
+    </header>
+
+    <!-- Hero Section con logo decorativo de fondo -->
+    <section class="min-h-screen flex items-center pt-20 pb-16 px-6 relative">
+        <!-- Logo cuadrado decorativo de fondo -->
+        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="logo-decorative w-96 h-96 -right-20 top-1/4 rotate-12">
+        <div class="container mx-auto asymmetric-grid">
+            <div class="space-y-8 relative z-10">
+                <h1 class="text-5xl md:text-7xl font-bold leading-tight">
+                    <span class="iridescent-text">Enterprise AI Solutions</span>
+                    <br>
+                    <span class="text-white">El puente hacia la</span>
+                    <br>
+                    <span class="text-white">eficiencia inteligente</span>
+                </h1>
+                <p class="text-xl text-gray-200 max-w-lg">
+                    No solo escribimos código; diseñamos ecosistemas tecnológicos robustos. Combinamos arquitectura de software empresarial con IA aplicada para optimizar procesos desde la raíz.
+                </p>
+                <div class="flex space-x-4">
+                    <button class="bg-cyan-500 hover:bg-cyan-600 text-white px-8 py-3 rounded-full transition shadow-lg shadow-cyan-500/30">Solicita tu diagnóstico gratuito</button>
+                    <button class="glass hover:bg-white/20 px-8 py-3 rounded-full transition text-gray-800 font-medium">Conoce nuestros servicios</button>
+                </div>
+                <div class="grid grid-cols-3 gap-6 pt-8">
+                    <div class="glass p-4 rounded-xl text-center">
+                        <div class="text-3xl font-bold iridescent-text">+30%</div>
+                        <div class="text-sm text-gray-700">Optimización de procesos</div>
+                    </div>
+                    <div class="glass p-4 rounded-xl text-center">
+                        <div class="text-3xl font-bold iridescent-text">500+</div>
+                        <div class="text-sm text-gray-700">Horas automatizadas / mes</div>
+                    </div>
+                    <div class="glass p-4 rounded-xl text-center">
+                        <div class="text-3xl font-bold iridescent-text">99.5%</div>
+                        <div class="text-sm text-gray-700">Uptime garantizado</div>
+                    </div>
+                </div>
+            </div>
+            <div class="glass rounded-3xl p-8 flex items-center justify-center min-h-[400px] relative">
+                <div class="text-center space-y-4">
+                    <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="Addon AI" class="w-24 h-24 mx-auto opacity-90">
+                    <p class="text-gray-800 font-semibold">Dashboard Inteligente</p>
+                    <div class="flex justify-center space-x-2">
+                        <div class="w-16 h-2 bg-cyan-500/30 rounded-full"></div>
+                        <div class="w-8 h-2 bg-cyan-500/50 rounded-full"></div>
+                        <div class="w-4 h-2 bg-cyan-500/70 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Desafíos con layout asimétrico -->
+    <section id="desafios" class="py-20 px-6 relative">
+        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="logo-decorative w-64 h-64 -left-20 top-1/3 -rotate-12">
+        <div class="container mx-auto">
+            <h2 class="text-4xl font-bold text-center mb-4">Desafíos del mercado</h2>
+            <p class="text-xl text-gray-300 text-center mb-16">¿Por qué las empresas no logran escalar su tecnología?</p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="glass p-6 rounded-2xl">
+                    <div class="w-12 h-12 bg-cyan-500/20 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Sistemas Legados</h3>
+                    <p class="text-gray-200">Software que frena la operación en lugar de impulsarla.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl">
+                    <div class="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 11v10l8 4m0-10v10"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Datos Aislados</h3>
+                    <p class="text-gray-200">Información valiosa atrapada en silos sin análisis real.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl">
+                    <div class="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">IA Experimental</h3>
+                    <p class="text-gray-200">Dificultad para pasar de "prototipos" a soluciones con ROI real.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl">
+                    <div class="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Ineficiencia Operativa</h3>
+                    <p class="text-gray-200">Procesos manuales que consumen cientos de horas hombre.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Nuestra Solución con layout asimétrico -->
+    <section class="py-20 px-6 bg-gradient-to-b from-gray-950 to-gray-900 relative">
+        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="logo-decorative w-80 h-80 -right-20 bottom-1/4 rotate-45">
+        <div class="container mx-auto asymmetric-grid-reverse">
+            <div class="glass rounded-3xl p-8">
+                <div class="w-16 h-16 bg-cyan-500/20 rounded-2xl flex items-center justify-center mb-6">
+                    <svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                </div>
+                <h2 class="text-4xl font-bold mb-6">Nuestra solución</h2>
+                <p class="text-xl text-gray-200 mb-6">Arquitectura Completa + IA = Ventaja Operativa Sostenible</p>
+                <p class="text-gray-200 mb-8">
+                    Addon AI es el socio tecnológico estratégico integral que construye, despliega y mantiene ecosistemas digitales completos impulsados por IA. Arquitectamos, implementamos y operamos soluciones de software empresarial de clase producción basadas en cloud computing, que integran inteligencia artificial directamente en el núcleo operativo y decisorio.
+                </p>
+                <div class="glass p-4 rounded-xl inline-block">
+                    <div class="text-2xl font-bold iridescent-text">ROI Medible y Escalable</div>
+                </div>
+            </div>
+            <div class="space-y-8">
+                <div class="glass p-6 rounded-2xl">
+                    <h3 class="text-2xl font-bold mb-4">Pilares de especialización</h3>
+                    <p class="text-gray-200 mb-6">Tres pilares que conforman nuestra oferta de valor para transformar empresas.</p>
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="text-xl font-bold mb-2">01 Software & Modernización</h4>
+                            <p class="text-gray-200">Desarrollo a medida y evolución de sistemas. Microservicios seguros, APIs, CI/CD automatizadas y arquitectura cloud-native.</p>
+                        </div>
+                        <div>
+                            <h4 class="text-xl font-bold mb-2">02 Data & MLOps</h4>
+                            <p class="text-gray-200">Ingeniería de datos de alto flujo y modelos predictivos. Lakehouse, pipelines optimizados y monitoreo observabilidad.</p>
+                        </div>
+                        <div>
+                            <h4 class="text-xl font-bold mb-2">03 AI Solutions</h4>
+                            <p class="text-gray-200">Agentes conversacionales e infraestructura de cómputo para IA. Detección de fraude, diagnóstico asistido y personalización masiva.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Servicios -->
+    <section id="servicios" class="py-20 px-6 relative">
+        <img src="ADDONAI/Logo_cuadrado_principal_AOIA001.png" alt="" class="logo-decorative w-72 h-72 -left-20 top-1/2 -rotate-45">
+        <div class="container mx-auto">
+            <h2 class="text-4xl font-bold text-center mb-4">Paquetes de servicios</h2>
+            <p class="text-xl text-gray-300 text-center mb-16">Servicios que evolucionan contigo</p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="glass p-6 rounded-2xl">
+                    <h3 class="text-xl font-bold mb-4">Consultoría Estratégica</h3>
+                    <p class="text-gray-200 mb-4">Diagnóstico técnico, arquitectura de referencia y hoja de ruta de transformación digital con IA.</p>
+                    <span class="text-cyan-400 font-semibold">Discovery</span>
+                </div>
+                <div class="glass p-6 rounded-2xl">
+                    <h3 class="text-xl font-bold mb-4">Desarrollo a Medida</h3>
+                    <p class="text-gray-200 mb-4">Microservicios, APIs, pipelines de datos y agentes de IA. Entrega ágil con validación constante.</p>
+                    <span class="text-cyan-400 font-semibold">Build</span>
+                </div>
+                <div class="glass p-6 rounded-2xl">
+                    <h3 class="text-xl font-bold mb-4">Data & Analytics</h3>
+                    <p class="text-gray-200 mb-4">Ingeniería de datos, lakehouse, modelos predictivos y dashboards interactivos con streaming.</p>
+                    <span class="text-cyan-400 font-semibold">Analyze</span>
+                </div>
+                <div class="glass p-6 rounded-2xl">
+                    <h3 class="text-xl font-bold mb-4">Managed Services</h3>
+                    <p class="text-gray-200 mb-4">Monitoreo 24/7, incident response, security updates y monthly reviews con SLA garantizado.</p>
+                    <span class="text-cyan-400 font-semibold">Operate</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Planes -->
+    <section id="planes" class="py-20 px-6 bg-gradient-to-b from-gray-950 to-gray-900 relative">
+        <div class="container mx-auto">
+            <h2 class="text-4xl font-bold text-center mb-4">Modelos de compromiso</h2>
+            <p class="text-xl text-gray-300 text-center mb-16">Planes que escalan contigo</p>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="glass p-8 rounded-2xl">
+                    <div class="text-cyan-400 font-bold mb-4">FASE 1</div>
+                    <h3 class="text-2xl font-bold mb-2">Surgical Strike</h3>
+                    <p class="text-gray-200 mb-4">Resolvemos tu cuello de botella más urgente en 4 semanas</p>
+                    <div class="text-3xl font-bold iridescent-text mb-6">$15k – $50k</div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> MVP de 4 semanas</li>
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Expert Code Roadmap incluido</li>
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Dashboard de métricas ROI</li>
+                    </ul>
+                    <button class="w-full bg-cyan-500 hover:bg-cyan-600 text-white py-3 rounded-full transition shadow-lg shadow-cyan-500/20">Empezar ahora</button>
+                </div>
+                <div class="glass p-8 rounded-2xl border-cyan-400 border-2 relative">
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-cyan-500 text-white text-sm font-bold px-4 py-1 rounded-full">POPULAR</div>
+                    <div class="text-cyan-400 font-bold mb-4">FASE 2 — POPULAR</div>
+                    <h3 class="text-2xl font-bold mb-2">PLG Híbrido</h3>
+                    <p class="text-gray-200 mb-4">Convertimos tu éxito puntual en arquitectura escalable</p>
+                    <div class="text-3xl font-bold iridescent-text mb-6">$500 – $30k</div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Herramientas Self-Service</li>
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Consultoría de Escalabilidad</li>
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Conectores de datos abiertos</li>
+                    </ul>
+                    <button class="w-full bg-cyan-500 hover:bg-cyan-600 text-white py-3 rounded-full transition shadow-lg shadow-cyan-500/20">Escalar mi solución</button>
+                </div>
+                <div class="glass p-8 rounded-2xl">
+                    <div class="text-cyan-400 font-bold mb-4">FASE 3</div>
+                    <h3 class="text-2xl font-bold mb-2">Managed Partner</h3>
+                    <p class="text-gray-200 mb-4">Gestionamos tu ecosistema para que nunca tengas deuda técnica</p>
+                    <div class="text-3xl font-bold iridescent-text mb-6">$5k – $50k/mes</div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Co-gestión / Managed Services</li>
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> Socio Estratégico</li>
+                        <li class="flex items-center text-gray-200"><svg class="w-5 h-5 text-cyan-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg> SLA contractual con SLOs</li>
+                    </ul>
+                    <button class="w-full bg-cyan-500 hover:bg-cyan-600 text-white py-3 rounded-full transition shadow-lg shadow-cyan-500/20">Hablar con ventas</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contacto -->
+    <section id="contacto" class="py-20 px-6 relative">
+        <div class="container mx-auto max-w-4xl">
+            <div class="glass p-12 rounded-3xl text-center">
+                <h2 class="text-4xl font-bold mb-4">Contáctanos</h2>
+                <p class="text-xl text-gray-200 mb-8">La transformación digital apenas comienza</p>
+                <p class="text-gray-200 mb-8">¿Listo para resolver tu cuello de botella técnico más urgente? Solicita tu diagnóstico gratuito hoy.</p>
+                <button class="bg-cyan-500 hover:bg-cyan-600 text-white px-12 py-4 rounded-full text-lg transition shadow-lg shadow-cyan-500/30 mb-8">Solicitar Diagnóstico</button>
+                <div class="space-y-4">
+                    <p class="text-gray-200">jiliar.silgado@gmail.com</p>
+                    <p class="text-gray-200">+57 301 673 3590</p>
+                    <div class="flex justify-center space-x-6">
+                        <a href="#" class="text-cyan-400 hover:text-cyan-300 transition">LinkedIn</a>
+                        <a href="#" class="text-cyan-400 hover:text-cyan-300 transition">GitHub</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer con logo negro -->
+    <footer class="glass py-12 px-6">
+        <div class="container mx-auto grid md:grid-cols-4 gap-8">
+            <div>
+                <img src="ADDONAI/Logo_horizontal_negro_AOIA001.png" alt="Addon AI Logo" class="logo-contrast mb-4">
+                <p class="text-gray-700 text-sm">El puente hacia la eficiencia inteligente. Arquitectamos, implementamos y operamos ecosistemas digitales impulsados por IA.</p>
+            </div>
+            <div>
+                <h4 class="font-bold mb-4 text-gray-800">Servicios</h4>
+                <ul class="space-y-2 text-gray-700">
+                    <li><a href="#" class="hover:text-cyan-400 transition">Consultoría</a></li>
+                    <li><a href="#" class="hover:text-cyan-400 transition">Desarrollo</a></li>
+                    <li><a href="#" class="hover:text-cyan-400 transition">Data & Analytics</a></li>
+                    <li><a href="#" class="hover:text-cyan-400 transition">Managed Services</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold mb-4 text-gray-800">Sectores</h4>
+                <ul class="space-y-2 text-gray-700">
+                    <li><a href="#" class="hover:text-cyan-400 transition">Finanzas</a></li>
+                    <li><a href="#" class="hover:text-cyan-400 transition">Salud</a></li>
+                    <li><a href="#" class="hover:text-cyan-400 transition">Comercial</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold mb-4 text-gray-800">Contacto</h4>
+                <ul class="space-y-2 text-gray-700">
+                    <li>jiliar.silgado@gmail.com</li>
+                    <li>+57 301 673 3590</li>
+                    <li>Cartagena, Colombia</li>
+                </ul>
+            </div>
+        </div>
+        <div class="container mx-auto mt-12 pt-8 border-t border-white/10 text-center text-gray-600 text-sm">
+            &copy; 2026 Addon.ai Enterprise. Todos los derechos reservados.
+        </div>
+    </footer>
+</body>
+</html>

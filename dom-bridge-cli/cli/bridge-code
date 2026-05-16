@@ -1,0 +1,31 @@
+#!/bin/bash
+
+# DOM Bridge Wrapper for OpenCode
+# Usage: bridge-code "your prompt" [--no-context] [--show-context] [--clear-context] [--history n]
+
+CONTEXT_FILE="$HOME/.bridge/context.md"
+HISTORY_DIR="$HOME/.bridge/history"
+
+# Reuse logic from gemini wrapper or create a shared lib in Phase 5
+# For now, minimal implementation
+
+USE_CONTEXT=true
+PROMPT=""
+
+while [[ "$#" -gt 0 ]]; do
+    case $1 in
+        --no-context) USE_CONTEXT=false ;;
+        --show-context) cat "$CONTEXT_FILE"; exit 0 ;;
+        *) PROMPT="$PROMPT $1" ;;
+    esac
+    shift
+done
+
+if [ "$USE_CONTEXT" = true ] && [ -f "$CONTEXT_FILE" ]; then
+    CONTEXT=$(cat "$CONTEXT_FILE")
+    FULL_PROMPT="$CONTEXT\n\nInstrucción: $PROMPT"
+    echo -e "[BRIDGE] Inyectando contexto en OpenCode..."
+    opencode "$FULL_PROMPT"
+else
+    opencode "$PROMPT"
+fi

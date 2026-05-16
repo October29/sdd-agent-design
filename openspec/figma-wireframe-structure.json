@@ -1,0 +1,59 @@
+{
+  "source": "figma",
+  "file_key": "PsN5rfS9FKwUydQW6KISg8",
+  "url": "https://www.figma.com/design/PsN5rfS9FKwUydQW6KISg8/shop",
+  "extracted_at": "2026-04-14",
+  "structure": {
+    "type": "product_catalog_page",
+    "layout": "sidebar + grid",
+    "components": [
+      {
+        "id": "sidebar-filters",
+        "type": "filter_sidebar",
+        "position": "left",
+        "elements": [
+          { "type": "heading", "text": "Filtro", "size": "48x24" },
+          { "type": "heading", "text": "Categoria", "size": "148x39" },
+          { "type": "filter_group", "items": [
+            { "type": "checkbox", "label": "Parametro", "checked": true },
+            { "type": "checkbox", "label": "Envio gratis" },
+            { "type": "checkbox", "label": "Parametro" },
+            { "type": "checkbox", "label": "Parametro" },
+            { "type": "checkbox", "label": "Marcas" },
+            { "type": "checkbox", "label": "Parametro (x7)" }
+          ]},
+          { "type": "heading", "text": "Rango de precio", "size": "108x17" },
+          { "type": "range_slider", "min": "$0", "max": "$0" },
+          { "type": "divider" }
+        ]
+      },
+      {
+        "id": "product-grid",
+        "type": "product_grid",
+        "position": "main",
+        "columns": "auto-fill, ~202px",
+        "cards_count": 12,
+        "card_template": {
+          "type": "product_card",
+          "size": "202x212",
+          "elements": [
+            { "type": "image_placeholder", "size": "202x180", "role": "product_image" },
+            { "type": "overlay_gradient", "position": "bottom_of_image" },
+            { "type": "text", "text": "Nombre_producto", "role": "product_name", "size": "134x19" },
+            { "type": "text", "text": "Descripcion_producto", "role": "product_description", "size": "125x15" },
+            { "type": "text", "text": "$ 10.000 COP", "role": "product_price", "size": "79x15" },
+            { "type": "button", "text": "Ver mas", "role": "cta_secondary", "size": "95x25" },
+            { "type": "icon_button", "icon": "share", "size": "24x24", "role": "action_share" }
+          ]
+        }
+      },
+      {
+        "id": "top_bar",
+        "type": "top_section",
+        "position": "top",
+        "size": "563x184",
+        "elements": "likely header or hero section"
+      }
+    ]
+  }
+}

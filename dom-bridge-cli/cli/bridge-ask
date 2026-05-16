@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# DOM Bridge Interactive Ask V6
+# Usage: bridge-ask
+
+# We need to launch this in a terminal pop-up to use gum
+if [[ "$1" != "--inner" ]]; then
+    alacritty --class dom-bridge-pop -T "DOM Bridge: Ask IA" -e bash -c "$0 --inner"
+    exit 0
+fi
+
+# Ask prompt
+PROMPT=$(gum input --placeholder "Escribe tu consulta para la IA..." --width 60)
+if [ -z "$PROMPT" ]; then exit 0; fi
+
+# Capture context (clipboard)
+CONTEXT=$(wl-paste)
+
+# Direct execution of AI (Streaming)
+echo -e "\n--- Analizando (usando clipboard como contexto)... ---\n"
+echo "$CONTEXT" | gemini "Contexto: $CONTEXT. Pregunta: $PROMPT"
+
+echo -e "\n\n---------------------------------------"
+read -n 1 -s -r -p "Presiona cualquier tecla para cerrar..."

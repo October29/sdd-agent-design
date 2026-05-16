@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Metaballs ASCII Suave - Addon IA</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0a0a14;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Courier New', monospace;
+  overflow: hidden;
+}
+#ascii-container {
+  background: #050508;
+  padding: 25px;
+  border-radius: 2px;
+  border: 1px solid #1a1a2e;
+}
+pre {
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  line-height: 0.52;
+  color: #3a3a5a;
+  white-space: pre;
+  letter-spacing: 0.5px;
+}
+#controls {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 15px 0 4px; font-size: 12px; color: #6B5FD4;
+  font-family: sans-serif;
+  justify-content: center;
+}
+#controls label { display: flex; align-items: center; gap: 6px; }
+#controls input[type=range] { width: 90px; }
+#tip {
+  font-size: 11px; color: #8B7EF0; font-family: sans-serif;
+  padding: 8px 0 0; min-height:16px; text-align: center;
+}
+h1 {
+  color: #9B8EF8;
+  font-family: sans-serif;
+  font-size: 13px;
+  margin-bottom: 8px;
+  text-align: center;
+  letter-spacing: 6px;
+}
+</style>
+</head>
+<body>
+<h1>◈ ADDON IA ◈</h1>
+<div id="ascii-container">
+<pre id="ascii"></pre>
+</div>
+<div id="controls">
+<label>Umbral
+<input type="range" id="thresh" min="6" max="25" value="10" step="1">
+<span id="thresh-val">10</span>
+</label>
+<label>Tamaño
+<input type="range" id="density" min="60" max="140" value="95" step="5">
+<span id="density-val">95</span>
+</label>
+<label>Suavidad
+<input type="range" id="smooth" min="1" max="5" value="3" step="1">
+<span id="smooth-val">3</span>
+</label>
+<label>Animar
+<input type="range" id="anim" min="0" max="1" value="1" step="1">
+<span id="anim-val">sí</span>
+</label>
+</div>
+<div id="tip">Transiciones suaves: fondo denso → halo difuso → forma vacía</div>
+
+<script>
+const asciiEl = document.getElementById('ascii');
+const W = 100;
+const H = 65;
+
+let threshold = 10;
+let density = 95;
+let smoothness = 3;
+let animating = true;
+let t = 0;
+
+// Characters ordered by visual density (darkest to lightest)
+// Each group has similar visual weight for smooth transitions
+const DENSITY_CHARS = [
+  '@',  // 0 - darkest
+  '%',
+  '#',
+  '8',
+  '&',
+  'W',
+  'M',
+  'B',
+  'Q',
+  'R',
+  'D',
+  'O',
+  'H',
+  'X',
+  'K',
+  'A',
+  'U',
+  'P',
+  'G',
+  'S',
+  'E',
+  'F',
+  'C',
+  'V',
+  'Y',
+  'T',
+  'J',
+  'L',
+  'I',
+  'Z',
+  'N',
+  'n',
+  'u',
+  'v',
+  'c',
+  'x',
+  'z',
+  'r',
+  'j',
+  'f',
+  't',
+  '/',
+  '\\',
+  '|',
+  '(',
+  ')',
+  '{',
+  '}',
+  '[',
+  ']',
+  '?',
+  '-',
+  '_',
+  '+',
+  '~',
+  '<',
+  '>',
+  'i',
+  '!',
+  'l',
+  'I',
+  ';',
+  ':',
+  ',',
+  '"',
+  '`',
+  '.',
+  ' '   // 67 - lightest/empty
+];
+
+document.getElementById('thresh').addEventListener('input', e => {
+  threshold = parseInt(e.target.value);
+  document.getElementById('thresh-val').textContent = threshold;
+});
+document.getElementById('density').addEventListener('input', e => {
+  density = parseInt(e.target.value);
+  document.getElementById('density-val').textContent = density;
+});
+document.getElementById('smooth').addEventListener('input', e => {
+  smoothness = parseInt(e.target.value);
+  document.getElementById('smooth-val').textContent = smoothness;
+});
+document.getElementById('anim').addEventListener('input', e => {
+  animating = parseInt(e.target.value) === 1;
+  document.getElementById('anim-val').textContent = animating ? 'sí' : 'no';
+});
+
+const ballDefs = [
+  { rx: 0.23, ry: 0.10, sz: 1.5, ph: 0.0 },
+  { rx: 0.50, ry: 0.06, sz: 1.3, ph: 1.2 },
+  { rx: 0.74, ry: 0.16, sz: 1.2, ph: 2.4 },
+  { rx: 0.08, ry: 0.20, sz: 1.4, ph: 3.6 },
+  { rx: 0.36, ry: 0.32, sz: 0.85, ph: 0.6 },
+  { rx: 0.62, ry: 0.36, sz: 0.9, ph: 1.8 },
+  { rx: 0.48, ry: 0.44, sz: 0.65, ph: 2.2 },
+  { rx: 0.80, ry: 0.50, sz: 1.65, ph: 0.4 },
+  { rx: 0.58, ry: 0.58, sz: 1.25, ph: 1.6 },
+  { rx: 0.22, ry: 0.70, sz: 1.45, ph: 2.8 },
+  { rx: 0.05, ry: 0.80, sz: 1.3, ph: 0.2 },
+  { rx: 0.43, ry: 0.84, sz: 1.35, ph: 1.4 },
+  { rx: 0.70, ry: 0.90, sz: 1.2, ph: 2.6 },
+];
+
+function smoothNoise(x, y, seed) {
+  // Multi-octave smooth noise
+  let value = 0;
+  let amplitude = 1;
+  let frequency = 0.1;
+  
+  for (let i = 0; i < smoothness; i++) {
+    const sx = x * frequency;
+    const sy = y * frequency;
+    value += Math.sin(sx + seed) * Math.cos(sy + seed * 1.5) * amplitude;
+    amplitude *= 0.5;
+    frequency *= 2;
+  }
+  
+  return (value + 1) / 2; // Normalize to 0-1
+}
+
+function getBalls() {
+  const baseRadius = density / 14;
+  return ballDefs.map(d => {
+    const wx = animating ? Math.sin(t * 0.3 + d.ph) * 0.02 : 0;
+    const wy = animating ? Math.cos(t * 0.25 + d.ph + 0.9) * 0.018 : 0;
+    return {
+      cx: (d.rx + wx) * W,
+      cy: (d.ry + wy) * H,
+      r: baseRadius * d.sz,
+    };
+  });
+}
+
+function renderSmoothASCII(balls, iso) {
+  const ringFactor = 1.4;
+  const maxIso = iso * ringFactor;
+  const fadeZone = maxIso * 1.6;
+  const n = balls.length;
+  
+  const cx_ = new Float32Array(n), cy_ = new Float32Array(n), r2_ = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    cx_[i] = balls[i].cx;
+    cy_[i] = balls[i].cy;
+    r2_[i] = balls[i].r * balls[i].r;
+  }
+  
+  let output = '';
+  const seed = t * 0.05;
+  
+  for (let py = 0; py < H; py++) {
+    let row = '';
+    for (let px = 0; px < W; px++) {
+      let f = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = px - cx_[i];
+        const dy = py - cy_[i];
+        const d2 = dx * dx + dy * dy;
+        f += d2 < 0.5 ? 99999 : r2_[i] / d2;
+      }
+      
+      // Smooth gradient: dense background -> lighter edge -> halo -> empty center
+      if (f >= iso && f <= maxIso) {
+        // The ring/halo - map to lighter characters
+        const intensity = (f - iso) / (maxIso - iso);
+        const charIndex = Math.floor(30 + intensity * 35); // Middle range
+        row += DENSITY_CHARS[Math.min(charIndex, DENSITY_CHARS.length - 2)];
+      } else if (f > maxIso && f <= fadeZone) {
+        // Transition zone - mix with noise
+        const noiseVal = smoothNoise(px, py, seed);
+        const fade = (f - maxIso) / (fadeZone - maxIso);
+        const charIndex = Math.floor(noiseVal * 30 * fade);
+        row += DENSITY_CHARS[Math.min(charIndex, 29)];
+      } else {
+        // Background - dense characters with smooth noise
+        const noiseVal = smoothNoise(px, py, seed);
+        const charIndex = Math.floor(noiseVal * 30); // Darkest 30 chars
+        row += DENSITY_CHARS[charIndex] || '@';
+      }
+    }
+    output += row + '\n';
+  }
+  
+  return output;
+}
+
+let lastT = 0;
+const TARGET_FPS = 10;
+const FRAME_MS = 1000 / TARGET_FPS;
+
+function drawFrame(ts) {
+  requestAnimationFrame(drawFrame);
+  if (ts - lastT < FRAME_MS) return;
+  lastT = ts;
+
+  if (animating) t += 0.015;
+
+  const balls = getBalls();
+  asciiEl.textContent = renderSmoothASCII(balls, threshold);
+}
+
+requestAnimationFrame(drawFrame);
+</script>
+</body>
+</html>

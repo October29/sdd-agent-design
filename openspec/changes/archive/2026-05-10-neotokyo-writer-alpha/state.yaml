@@ -1,0 +1,13 @@
+name: neotokyo-writer-alpha
+created: 2026-05-10
+status: active
+phase: sdd-apply
+description: Implementación de Modo Focus, herramientas de formato (bold/italic/media) y selector de paletas cromáticas.
+
+artifacts:
+  empathy_map: empathy-map.md
+  exploration: exploration.md
+  proposal: proposal.md
+  spec: specs/ui-alpha/spec.md
+  design: design.md
+  tasks: tasks.md

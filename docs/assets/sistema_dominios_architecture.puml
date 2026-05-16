@@ -1,0 +1,251 @@
+@startuml SistemaDominios_v1_0
+!theme plain
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam backgroundColor #fafafa
+
+skinparam rectangle {
+    RoundCorner 12
+    BackgroundColor #ffffff
+    BorderColor #374151
+}
+
+skinparam component {
+    BackgroundColor #f3f4f6
+    BorderColor #6b7280
+}
+
+skinparam cloud {
+    BackgroundColor #dbeafe
+    BorderColor #3b82f6
+}
+
+skinparam database {
+    BackgroundColor #fef3c7
+    BorderColor #f59e0b
+}
+
+skinparam file {
+    BackgroundColor #d1fae5
+    BorderColor #10b981
+}
+
+title ARQUITECTURA DE DOMINIOS v1.0\nSistema de Subagentes Especializados (max 3 skills/dominio)
+
+' ============================================
+' ORQUESTADOR PRINCIPAL
+' ============================================
+rectangle "ORQUESTADOR DT" as Orchestrator #fef3c7 {
+    rectangle "sdd-empatizar" as Emp #ffedd5
+    rectangle "sdd-idear" as Ide #ffedd5
+    rectangle "sdd-dt-flow" as Flow #ffedd5
+}
+
+' ============================================
+' 5 DOMINIOS ESPECIALIZADOS
+' ============================================
+
+' DOMINIO 1: Design & Spec
+rectangle "DESIGN & SPEC" as DesignSpec #e0e7ff {
+    rectangle "sdd-explore" as Exp #c7d2fe
+    rectangle "sdd-design" as Des #c7d2fe
+    rectangle "sdd-spec" as Spec #c7d2fe
+}
+
+' DOMINIO 2: UI/UX Studio
+rectangle "UI/UX STUDIO" as UIStudio #d1fae5 {
+    rectangle "stitch-design" as Stitch #a7f3d0
+    rectangle "figma-replicator" as Figma #a7f3d0
+    rectangle "design-md" as Dmd #a7f3d0
+}
+
+' DOMINIO 3: Implementation
+rectangle "IMPLEMENTATION" as Impl #dbeafe {
+    rectangle "sdd-tasks" as Task #bfdbfe
+    rectangle "sdd-apply" as Apply #bfdbfe
+    rectangle "sdd-verify" as VerifyImpl #bfdbfe
+}
+
+' DOMINIO 4: Quality Gate
+rectangle "QUALITY GATE" as Quality #fce7f3 {
+    rectangle "judgment-day" as Judg #fbcfe8
+    rectangle "a11y-audit" as A11y #fbcfe8
+    rectangle "sdd-verify" as VerifyQual #fbcfe8
+}
+
+' DOMINIO 5: User (origen)
+actor "Usuario" as User #f3f4f6
+
+' ============================================
+' INFRAESTRUCTURA MCPs
+' ============================================
+package "INFRAESTRUCTURA MCPs" as MCPs #f3e8ff {
+    cloud "Stitch AI\n(UI Generation)" as ST #ede9fe
+    cloud "Figma MCP\n(Design Replication)" as FIG #ede9fe
+    cloud "Blender\n(3D Rendering)" as BL #ede9fe
+    cloud "HuggingFace\n(AI Models)" as HF #ede9fe
+    cloud "Local Shell\n(File Operations)" as SH #ede9fe
+}
+
+' ============================================
+' ARTEfactos (Archivos)
+' ============================================
+package "ARTEFACTOS GENERADOS" as Artefacts #ecfdf5 {
+    file "empathy-map.md" as EmpMap
+    file "solution.md" as Sol
+    file "exploration.md" as Expl
+    file "design.md" as DesDoc
+    file "spec.md" as SpecDoc
+    file "DESIGN.md" as DesignTokens
+    file "tasks.md" as Tasks
+    file "verify.md" as VerDoc
+    file "quality-report.md" as QualRep
+}
+
+' ============================================
+' FLUJO DE TRABAJO (Delegaciones)
+' ============================================
+
+' Paso 1: Usuario -> Orchestrator
+User --> Orchestrator : Prompt\n"Necesito [feature]"
+
+' Paso 2: Orchestrator empatiza
+Orchestrator --> EmpMap : Genera\nsdd-empatizar
+
+' Paso 3: Orchestrator delega a Design & Spec
+Orchestrator --> DesignSpec : Delega T2\n(HMW recibido)
+DesignSpec --> Expl : Genera\nsdd-explore
+
+' Paso 4: Orchestrator idear
+Orchestrator --> Sol : Genera\nsdd-idear
+
+' Paso 5: Design & Spec diseña
+DesignSpec --> DesDoc : Genera\nsdd-design
+DesignSpec --> SpecDoc : Genera\nsdd-spec
+
+' Paso 6: Design & Spec delega a UI/UX (opcional)
+DesignSpec --> UIStudio : Delega\n(si requiere UI)
+
+' Paso 7: UI/UX Studio genera
+UIStudio --> ST : stitch-design\n(UI Gen)
+UIStudio --> DesignTokens : design-md
+
+' Paso 8: Design & Spec delega a Implementation
+DesignSpec --> Impl : Delega\n(spec.md + design.md)
+
+' Paso 9: Implementation descompone
+Impl --> Tasks : Genera\nsdd-tasks
+
+' Paso 10: Implementation codea
+Impl --> Apply : Ejecuta\nsdd-apply
+
+' Paso 11: Implementation verifica
+Impl --> VerDoc : Genera\nsdd-verify
+
+' Paso 12: Implementation delega a Quality Gate
+Impl --> Quality : Entrega\n(código + verify.md)
+
+' Paso 13: Quality Gate revisa
+Quality --> QualRep : Genera\n(judgment-day\na11y-audit)
+
+' Paso 14: Quality Gate decide
+Quality --> Orchestrator : Reporta\n(PASS/FAIL)
+
+' ============================================
+' INTERACCIONES CON MCPs
+' ============================================
+
+' Design & Spec usa MCPs
+Exp ..> FIG : Consulta\ndesign context
+Exp ..> HF : Model search
+
+' UI/UX Studio usa MCPs
+Stitch ..> ST : Genera\npantallas
+Figma ..> FIG : Replica\ndiseños
+
+' Implementation usa MCPs
+Apply ..> ST : stitch-loop\n(iterativo)
+Apply ..> SH : Escribe\narchivos
+
+' Quality Gate usa MCPs
+A11y ..> SH : Audita\nscripts/tools
+Judg ..> SH : Review\ncódigo
+
+' ============================================
+' CONEXIONES DE FEEDBACK
+' ============================================
+Quality ..> DesignSpec : FAIL:\nRe-spec
+Quality ..> Impl : FAIL:\nRe-implement
+Quality ..> Orchestrator : Iterar
+
+' ============================================
+' NOTAS Y DETALLES
+' ============================================
+note right of Orchestrator
+  **Skills:**
+  • sdd-empatizar (T1)
+  • sdd-idear (T3)
+  • sdd-dt-flow (orquestación)
+  
+  **No hace:**
+  código, diseño visual,
+  ni verificación técnica
+end note
+
+note right of DesignSpec
+  **Skills:**
+  • sdd-explore (investiga)
+  • sdd-design (arquitectura)
+  • sdd-spec (requisitos)
+  
+  **Herramientas:**
+  Figma, HuggingFace
+end note
+
+note right of UIStudio
+  **Skills:**
+  • stitch-design (genera UI)
+  • figma-replicator (copia)
+  • design-md (tokens)
+  
+  **Herramientas:**
+  Stitch, Figma
+end note
+
+note right of Impl
+  **Skills:**
+  • sdd-tasks (descompone)
+  • sdd-apply (escribe código)
+  • sdd-verify (valida)
+  
+  **Stack:**
+  React, TypeScript,
+  Tailwind, Node
+end note
+
+note right of Quality
+  **Skills:**
+  • judgment-day (review dual)
+  • a11y-audit (WCAG 2.2)
+  • sdd-verify (contra spec)
+  
+  **Poder:**
+  Veto (puede rechazar)
+end note
+
+' ============================================
+' LEYENDA
+' ============================================
+legend right
+  |= Color |= Dominio |
+  | <#fef3c7> | Orchestrator |
+  | <#e0e7ff> | Design & Spec |
+  | <#d1fae5> | UI/UX Studio |
+  | <#dbeafe> | Implementation |
+  | <#fce7f3> | Quality Gate |
+  | <#ede9fe> | MCP/Tools |
+endlegend
+
+footer Sistema de Dominios v1.0 | 5 Dominios | 15 Skills | Max 3 skills/dominio
+
+@enduml

@@ -1,0 +1,76 @@
+@startuml
+skinparam handwritten false
+skinparam packageStyle rect
+skinparam defaultFontName "Verdana"
+skinparam shadowing false
+
+title Flujo de Trabajo Escalonado DT -> SDD -> Dev (T1-T6)
+
+' Estilos de colores
+skinparam node {
+    BackgroundColor<<DT>> #E8F5E9
+    BorderColor<<DT>> #2E7D32
+    BackgroundColor<<SDD>> #E3F2FD
+    BorderColor<<SDD>> #1565C0
+    BackgroundColor<<Dev>> #FFF3E0
+    BorderColor<<Dev>> #EF6C00
+}
+
+header SDD-DT Framework
+footer Visualización para planttext.com
+
+node "CAPA DT (Design Thinking)" {
+    [T1: Empatizar\n(Personas)] as DT1 <<DT>>
+    [T2: Definir\n(Problema)] as DT2 <<DT>>
+    [T3: Idear\n(Variantes)] as DT3 <<DT>>
+    [T4: Prototipar\n(User Flows)] as DT4 <<DT>>
+    [T5: Probar\n(Usabilidad)] as DT5 <<DT>>
+    [T6: Iterar\n(Rediseño)] as DT6 <<DT>>
+
+    DT1 -[#2E7D32]right-> DT2
+    DT2 -[#2E7D32]right-> DT3
+    DT3 -[#2E7D32]right-> DT4
+    DT4 -[#2E7D32]right-> DT5
+    DT5 -[#2E7D32]right-> DT6
+}
+
+node "CAPA SDD (Spec-Driven Development)" {
+    [T2: Contexto\n(Actores)] as SDD2 <<SDD>>
+    [T3: Lógica\n(Tokens/Clases)] as SDD3 <<SDD>>
+    [T4: Composición\n(Módulos)] as SDD4 <<SDD>>
+    [T5: Dinámica\n(Estados)] as SDD5 <<SDD>>
+    [T6: Verificación\n(QA/Trazabilidad)] as SDD6 <<SDD>>
+
+    SDD2 -[#1565C0]right-> SDD3
+    SDD3 -[#1565C0]right-> SDD4
+    SDD4 -[#1565C0]right-> SDD5
+    SDD5 -[#1565C0]right-> SDD6
+}
+
+node "CAPA DEV (Implementación)" {
+    [T3: Sprint T3\n(Impl. Contexto)] as DEV3 <<Dev>>
+    [T4: Sprint T4\n(Impl. Lógica)] as DEV4 <<Dev>>
+    [T5: Sprint T5\n(Impl. Componentes)] as DEV5 <<Dev>>
+    [T6: QA / Entrega\n(Artefacto Final)] as DEV6 <<Dev>>
+
+    DEV3 -[#EF6C00]right-> DEV4
+    DEV4 -[#EF6C00]right-> DEV5
+    DEV5 -[#EF6C00]right-> DEV6
+}
+
+' Habilitaciones (Gates de Tiempo T+1)
+DT1 ..[#666666]> SDD2 : "habilita"
+DT2 ..[#666666]> SDD3 : "habilita"
+DT3 ..[#666666]> SDD4 : "habilita"
+DT4 ..[#666666]> SDD5 : "habilita"
+DT5 .[#BA7517]. SDD6 : "EQUIVALENTES"
+
+SDD2 ..[#666666]> DEV3 : "habilita"
+SDD3 ..[#666666]> DEV4 : "habilita"
+SDD4 ..[#666666]> DEV5 : "habilita"
+SDD5 ..[#666666]> DEV6 : "habilita"
+
+note top of DT1 : Inicio: Prompt del Usuario
+note bottom of DEV6 : Fin: Artefacto Verificado
+
+@enduml
